@@ -9,6 +9,7 @@ Bangla-first visual weather and safety companion for Bangladeshi fishermen.
 | --- | --- | --- |
 | Current weather + 5-day forecast | AccuWeather when `ACCUWEATHER_API_KEY` is set; otherwise, or if AccuWeather fails, [Open-Meteo](https://open-meteo.com/) | AccuWeather: yes · Open-Meteo: no |
 | Waves (height, period, swell; daily max) | [Open-Meteo Marine](https://open-meteo.com/en/docs/marine-weather-api) | no |
+| Bangla voice when the phone has none | Gemini TTS (`GEMINI_TTS_MODEL`, default `gemini-3.8-flash-tts`, backup `gemini-3.8-flash-lite-tts`) | same `GEMINI_API_KEY` |
 | AI assistant answers | [Google Gemini](https://ai.google.dev/gemini-api/docs) (`GEMINI_MODEL`, default `gemini-3.8-flash`); offline guidance when unavailable | `GEMINI_API_KEY`: yes |
 
 The app shows which source each reading came from. None of these are official Bangladesh Meteorological Department marine signals. Open-Meteo's free API is for non-commercial use; check its terms before any commercial launch.
@@ -26,6 +27,8 @@ Styles live in `src/styles.css` and are compiled to `public/app.css`, which the 
 `GET /api/health` reports configured features and sources (`liveSources`), not provider connectivity. `GET /api/weather?lat=22.2&lon=90.6` returns weather, `marine` (waves), `source` and, when AccuWeather failed and Open-Meteo was used instead, a `notice`. `POST /api/assistant` takes `{question, conditions, language}` and returns `{answer, source:'Gemini', model}`. It returns 503 without a Gemini key (the app then shows offline guidance), 400 for an empty or over-long question (500 characters max), and 429 past 12 questions a minute from one address. The server sends Gemini only the question and the known weather fields, and asks for short answers in simple Bangla that point to 999 in an emergency. The key stays on the server.
 
 To keep the assistant answering, the server retries short outages and rate limits (up to 3 tries per model with backoff, within about 22 s), then moves to the backup models in `GEMINI_FALLBACK_MODELS` (default `gemini-3.6-flash`). At startup and every 10 minutes it confirms the key with a free model lookup; `/api/health` reports `aiStatus` (`connected`, `busy`, `unreachable`, `key_rejected`, `not_configured`) and the assistant page shows it. With no internet (common at sea) the app falls back to built-in offline guidance.
+
+**Voice.** The app speaks with the phone's own Bangla voice when one is installed (works offline). Many phones and computers have none, so it then asks the server (`POST /api/tts`, returns WAV) for Bangla audio from Gemini TTS; each phrase is cached on the server and in the page. With no Bangla voice and no internet, a notice explains how to install the Google Text-to-Speech Bangla voice.
 
 The home screen is built for fishermen who read little or not at all: a weather picture, a big ✓ / ✕ / ! sign with one short line, danger reasons as picture chips, and big picture buttons (🔊 listen, ↻ check weather, 📍 place). Tapping any reading tile or forecast day reads it aloud. Details stay folded under “আরও তথ্য”.
 

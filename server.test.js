@@ -50,3 +50,20 @@ test('assistant with a Gemini key answers, and limits each device',()=>{
   assert.equal((await post(base,{question:'q'})).status,429);   // 4th in a minute with a limit of 3
  },{geminiKey:'gem-test',fetchImpl:gemini,aiLimit:3});
 });
+test('voice route: 503 without a key, WAV audio with one',async()=>{
+ await withServer(async base=>{
+  const r=await fetch(base+'/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:'সাবধান',lang:'bn'})});
+  assert.equal(r.status,503);
+  assert.equal((await (await fetch(base+'/api/health')).json()).ttsConfigured,false);
+ });
+ const gemini=async url=>String(url).includes('-tts:generateContent')
+  ?{ok:true,status:200,json:async()=>({candidates:[{content:{parts:[{inlineData:{mimeType:'audio/L16;rate=24000',data:Buffer.from([0,0,1,0]).toString('base64')}}]}}]})}
+  :offline();
+ await withServer(async base=>{
+  const r=await fetch(base+'/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:'সাবধান',lang:'bn'})});
+  assert.equal(r.status,200);
+  assert.equal(r.headers.get('content-type'),'audio/wav');
+  const buf=Buffer.from(await r.arrayBuffer());
+  assert.equal(buf.toString('ascii',0,4),'RIFF');
+ },{geminiKey:'gem-test',fetchImpl:gemini});
+});

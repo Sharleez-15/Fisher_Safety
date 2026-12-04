@@ -508,6 +508,29 @@
   details.more #safetyDescription { @apply mt-2 text-[1rem]; }
   details.more #weatherTime { @apply mt-1.5 mb-1; }
 
+  .voice-toast {
+    @apply pointer-events-none fixed inset-x-4 bottom-28 z-40 mx-auto max-w-[480px] translate-y-4 rounded-2xl bg-navy-900 px-4 py-3 text-[1rem] leading-snug font-semibold text-white opacity-0;
+    box-shadow: 0 10px 30px rgb(0 0 0 / .3); transition: opacity .25s, transform .25s;
+  }
+  .voice-toast.show { @apply translate-y-0 opacity-100; }
+  /* "Now" panel: the current weather, always visible and big */
+  .now-panel {
+    @apply mt-3.5 grid cursor-pointer items-center gap-x-3.5 gap-y-2 rounded-2xl border border-line bg-surface-2 px-4 py-3;
+    grid-template-columns: auto 1fr; grid-template-areas: "icon main" "place place";
+    transition: transform .1s;
+  }
+  .now-panel:active { transform: scale(.98); }
+  .now-panel:focus-visible { @apply outline-3 outline-offset-2 outline-ocean; }
+  .now-icon { grid-area: icon; @apply text-[3.4rem] leading-none; }
+  .now-main { grid-area: main; @apply flex min-w-0 flex-col gap-1; }
+  #nowTemp { @apply text-[2.6rem] leading-none font-extrabold tracking-tight text-ink tabular-nums; }
+  #nowCond { @apply text-[1.15rem] leading-tight font-bold text-ink-2; }
+  .now-panel #gpsBadge { grid-area: place; @apply justify-self-start rounded-full border border-line bg-surface px-3 py-1 text-[.9rem] font-semibold text-ink-2; }
+  .hero-foot { @apply mt-3 border-t border-line pt-2.5; }
+  .hero-foot #safetyDescription { @apply mb-1 text-[1rem] font-medium text-ink; }
+  .hero-foot #safetyDescription:empty { @apply hidden; }
+  .hero-foot #weatherTime { @apply m-0; }
+
   .tap-hint { @apply mb-2.5 flex items-center gap-2 px-1 text-[.95rem] font-semibold text-ink-2; }
   .tap-hint svg.i { @apply size-5 text-ocean; }
   .weather-metric { @apply relative cursor-pointer; grid-template-areas: "visual visual" "label label" "value unit" "hint hint"; transition: transform .1s; }

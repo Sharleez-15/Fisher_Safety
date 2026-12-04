@@ -4,6 +4,7 @@ const express=require('express');
 const path=require('path');
 const {createWeatherService,keyConfigured}=require('./weather-service');
 const {createAssistant}=require('./assistant-service');
+const {createTts}=require('./tts-service');
 /** Small in-memory limiter so one device cannot burn the AI quota. */
 function rateLimit({max,windowMs,now=()=>Date.now()}){
   const hits=new Map();
@@ -16,10 +17,11 @@ function rateLimit({max,windowMs,now=()=>Date.now()}){
     next();
   };
 }
-function createApp({apiKey=process.env.ACCUWEATHER_API_KEY,geminiKey=process.env.GEMINI_API_KEY,geminiModel=process.env.GEMINI_MODEL,fetchImpl,aiLimit=12}={}){
+function createApp({apiKey=process.env.ACCUWEATHER_API_KEY,geminiKey=process.env.GEMINI_API_KEY,geminiModel=process.env.GEMINI_MODEL,ttsModel=process.env.GEMINI_TTS_MODEL,fetchImpl,aiLimit=12,ttsLimit=40}={}){
   const app=express();
   const weather=createWeatherService({apiKey,...(fetchImpl?{fetchImpl}:{})});
   const assistant=createAssistant({apiKey:geminiKey,model:geminiModel,...(fetchImpl?{fetchImpl}:{})});
+  const tts=createTts({apiKey:geminiKey,model:ttsModel,...(fetchImpl?{fetchImpl}:{})});
   app.disable('x-powered-by');
   // Existing GitHub project has index.html at root. Serve it until a reviewed UI migration.
   app.get('/',(_req,res)=>res.sendFile(path.join(__dirname,'index.html')));
@@ -27,7 +29,7 @@ function createApp({apiKey=process.env.ACCUWEATHER_API_KEY,geminiKey=process.env
   app.get('/api/health',(_req,res)=>res.json({
     ok:true,accuWeatherConfigured:keyConfigured(apiKey),liveSources:weather.sources(),
     aiConfigured:assistant.configured,aiProvider:assistant.configured?'Gemini':null,
-    aiStatus:assistant.status().state,aiModel:assistant.configured?assistant.status().model:null,aiCheckedAt:assistant.status().checkedAt,
+    aiStatus:assistant.status().state,aiModel:assistant.configured?assistant.status().model:null,aiCheckedAt:assistant.status().checkedAt,ttsConfigured:tts.configured,
     emergencyDispatchEnabled:false
   }));
   app.get('/api/weather',async(req,res)=>{
@@ -47,6 +49,19 @@ function createApp({apiKey=process.env.ACCUWEATHER_API_KEY,geminiKey=process.env
         503:'Live weather is unavailable right now. Check the internet connection and try again.'
       };
       res.status(status).json({error:messages[status]||'Live weather temporarily unavailable.'});
+    }
+  });
+  // Bangla voice for devices without one installed. Returns audio/wav.
+  app.post('/api/tts',rateLimit({max:ttsLimit,windowMs:60*1000}),express.json({limit:'8kb'}),async(req,res)=>{
+    const {text,lang}=req.body||{};
+    try{
+      const {wav,cached}=await tts.say(text,lang);
+      res.set({'Content-Type':'audio/wav','Cache-Control':'private, max-age=86400','X-Voice-Cache':cached?'hit':'miss'});
+      res.send(wav);
+    }catch(error){
+      if(error.status!==503&&error.status!==400)console.error('Voice request failed:',error.message);
+      const status=[400,429,503].includes(error.status)?error.status:502;
+      res.status(status).json({error:status===400||status===503?error.message:'Server voice is unavailable right now.'});
     }
   });
   app.post('/api/assistant',rateLimit({max:aiLimit,windowMs:60*1000}),express.json({limit:'32kb'}),async(req,res)=>{
