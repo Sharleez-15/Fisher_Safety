@@ -67,7 +67,7 @@ if(require.main===module){
   const PORT=process.env.PORT||3000;
   const app=createApp();
   app.listen(PORT,async()=>{
-    console.log('Fisher Safety running at http://localhost:'+PORT);
+    console.log('Jele Barta running at http://localhost:'+PORT);
     console.log('Weather: '+(keyConfigured(process.env.ACCUWEATHER_API_KEY)?'AccuWeather (key set, not verified), Open-Meteo backup':'Open-Meteo (no AccuWeather key)')+' · Waves: Open-Meteo Marine');
     console.log('SOS dispatch: not configured (local siren only)');
     const ai=app.locals.assistant;

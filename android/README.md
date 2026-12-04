@@ -1,6 +1,6 @@
-# Fisher Safety Android — Android Studio project
+# জেলে বার্তা (Jele Barta) Android — Android Studio project
 
-This is an Android WebView **client for a separately hosted HTTPS Fisher Safety server**, not an offline native weather engine or a finished APK. It requires an internet connection for live AccuWeather. Weather credentials belong in the Node backend only.
+This is an Android WebView **client for a separately hosted HTTPS জেলে বার্তা server**, not an offline native weather engine or a finished APK. It requires an internet connection for live AccuWeather. Weather credentials belong in the Node backend only.
 
 ## Prerequisites
 - Android Studio with Android SDK 35 and JDK 17.

@@ -29,7 +29,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 /**
- * Secure HTTPS shell for the hosted Fisher Safety application.
+ * Secure HTTPS shell for the hosted Jele Barta application.
  * Weather credentials stay on the Node backend, never in this Android app.
  */
 public final class MainActivity extends Activity {
@@ -62,7 +62,7 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (!validUrl(origin) || "example.invalid".equalsIgnoreCase(Uri.parse(origin).getHost())) {
-            showMessage("Fisher Safety server is not configured.\n\nSet fisherBaseUrl to your hosted HTTPS app URL in Android Studio (see android/README.md).");
+            showMessage(getString(R.string.app_name) + ": server is not configured.\n\nSet fisherBaseUrl to your hosted HTTPS app URL in Android Studio (see android/README.md).");
             return;
         }
         webView = new WebView(this);
@@ -155,7 +155,7 @@ public final class MainActivity extends Activity {
             layout.setOrientation(LinearLayout.VERTICAL);
             layout.setPadding(32, 72, 32, 32);
             TextView message = new TextView(this);
-            message.setText("Fisher Safety could not reach the server.\nLive weather is unavailable. Do not rely on saved conditions to make sea-safety decisions.");
+            message.setText(getString(R.string.app_name) + " could not reach the server.\nLive weather is unavailable. Do not rely on saved conditions to make sea-safety decisions.");
             message.setTextSize(18);
             Button retry = new Button(this);
             retry.setText("Retry connection");

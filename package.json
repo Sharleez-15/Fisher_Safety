@@ -2,7 +2,7 @@
   "name": "fisher-safety-local",
   "version": "1.1.0",
   "private": true,
-  "description": "Fisher Safety local app with server-side AccuWeather integration",
+  "description": "Jele Barta (জেলে বার্তা) local app with server-side AccuWeather integration",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

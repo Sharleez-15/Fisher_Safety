@@ -1,4 +1,4 @@
-# Fisher Safety — developer handover
+# জেলে বার্তা (Jele Barta) — developer handover
 Updated 2026-11-20
 
 ## Source and repository

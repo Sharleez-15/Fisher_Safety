@@ -1,4 +1,4 @@
-# Fisher Safety — development plan
+# জেলে বার্তা (Jele Barta) — development plan
 
 ## Goal
 A Bangla-first, visual and voice-assisted safety companion for fishermen in Bangladesh, with clear limitations when connectivity or information is unavailable.

@@ -1,4 +1,4 @@
-# Fisher Safety — prototype
+# জেলে বার্তা (Jele Barta) — prototype
 
 Bangla-first visual weather and safety companion for Bangladeshi fishermen.
 

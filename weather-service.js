@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Live weather for Fisher Safety.
+ * Live weather for Jele Barta (জেলে বার্তা).
  *
  *  - Weather: AccuWeather when a key is configured; Open-Meteo (free, no key) when there is no key
  *    or AccuWeather fails. The response always says which source was used, and why.
