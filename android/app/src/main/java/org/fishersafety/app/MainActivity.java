@@ -22,6 +22,9 @@ import android.widget.Button;
 import android.view.View;
 import android.location.LocationManager;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
@@ -35,6 +38,9 @@ public final class MainActivity extends Activity {
     private String pendingOrigin;
     private GeolocationPermissions.Callback pendingGeoCallback;
     private final String origin = BuildConfig.FISHER_BASE_URL;
+    private AlarmPlayer alarm;
+    /** True only while the main frame shows our own HTTPS origin; the JS bridge ignores calls otherwise. */
+    private volatile boolean trustedPage;
 
     private boolean validUrl(String url) {
         try {
@@ -69,7 +75,12 @@ public final class MainActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setMediaPlaybackRequiresUserGesture(true);
+        alarm = new AlarmPlayer(this);
+        webView.addJavascriptInterface(new NativeBridge(), "FisherNative");
         webView.setWebViewClient(new WebViewClient() {
+            @Override public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                trustedPage = url != null && validUrl(url) && sameHost(Uri.parse(url));
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if (sameHost(uri)) return false;
@@ -110,6 +121,23 @@ public final class MainActivity extends Activity {
             }
         });
         webView.loadUrl(origin);
+    }
+
+    /**
+     * Exposed to the page as window.FisherNative. The SOS siren in index.html calls startAlarm()
+     * when the 3-second hold completes and stopAlarm() when the user presses Stop or Cancel.
+     */
+    private final class NativeBridge {
+        @JavascriptInterface public boolean startAlarm() {
+            if (!trustedPage || alarm == null) return false;
+            boolean started = alarm.start();
+            if (started) runOnUiThread(() -> getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
+            return started;
+        }
+        @JavascriptInterface public void stopAlarm() {
+            if (alarm != null) alarm.stop();
+            runOnUiThread(() -> getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
+        }
     }
 
     private void showMessage(String message) {
@@ -160,6 +188,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (alarm != null) alarm.stop();
         if (webView != null) {
             webView.stopLoading();
             webView.destroy();

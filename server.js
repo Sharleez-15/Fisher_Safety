@@ -2,7 +2,7 @@
 require('dotenv').config();
 const express=require('express');
 const path=require('path');
-const {createWeatherService}=require('./weather-service');
+const {createWeatherService,keyConfigured}=require('./weather-service');
 function createApp({apiKey=process.env.ACCUWEATHER_API_KEY,fetchImpl}={}){
   const app=express();
   const weather=createWeatherService({apiKey,...(fetchImpl?{fetchImpl}:{})});
@@ -11,7 +11,7 @@ function createApp({apiKey=process.env.ACCUWEATHER_API_KEY,fetchImpl}={}){
   app.get('/',(_req,res)=>res.sendFile(path.join(__dirname,'index.html')));
   app.use(express.static(path.join(__dirname,'public')));
   app.get('/api/health',(_req,res)=>res.json({
-    ok:true,accuWeatherConfigured:Boolean(apiKey&&!apiKey.includes('PASTE_YOUR_')),
+    ok:true,accuWeatherConfigured:keyConfigured(apiKey),liveSources:weather.sources(),
     aiConfigured:false,emergencyDispatchEnabled:false
   }));
   app.get('/api/weather',async(req,res)=>{
@@ -21,16 +21,16 @@ function createApp({apiKey=process.env.ACCUWEATHER_API_KEY,fetchImpl}={}){
       return res.status(400).json({error:'Valid latitude and longitude are required.'});
     try{res.json(await weather.getWeather(lat,lon));}
     catch(error){
-      console.error('AccuWeather request failed:',error.message);
+      console.error('Live weather request failed:',error.message);
       const status=[401,403,404,429,503].includes(error.status)?error.status:502;
       const messages={
         401:'AccuWeather rejected the API key (401).',
         403:'AccuWeather denied this endpoint (403). Check subscription access.',
         404:'AccuWeather could not identify this location.',
         429:'AccuWeather quota exceeded (429).',
-        503:'AccuWeather API key not configured.'
+        503:'Live weather is unavailable right now. Check the internet connection and try again.'
       };
-      res.status(status).json({error:messages[status]||'AccuWeather temporarily unavailable.'});
+      res.status(status).json({error:messages[status]||'Live weather temporarily unavailable.'});
     }
   });
   app.post('/api/assistant',express.json({limit:'8kb'}),(_req,res)=>{
@@ -42,7 +42,7 @@ if(require.main===module){
   const PORT=process.env.PORT||3000;
   createApp().listen(PORT,()=>{
     console.log('Fisher Safety running at http://localhost:'+PORT);
-    console.log('AccuWeather API key: '+(process.env.ACCUWEATHER_API_KEY?'configured (not verified)':'NOT configured'));
+    console.log('Weather: '+(keyConfigured(process.env.ACCUWEATHER_API_KEY)?'AccuWeather (key set, not verified), Open-Meteo backup':'Open-Meteo (no AccuWeather key)')+' · Waves: Open-Meteo Marine');
     console.log('Live AI and SOS dispatch: not configured (demo only)');
   });
 }

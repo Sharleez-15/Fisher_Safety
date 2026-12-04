@@ -1,0 +1,517 @@
+/* Fisher Safety — Tailwind CSS v4 source.
+   Build:  npm run build:css   (writes public/app.css, which the server serves)
+   Watch:  npm run dev:css
+
+   Built for use at sea: bright sunlight, wet hands, a moving boat, stress.
+   - Status colour always means something: amber = not checked / old, teal = no danger signs,
+     red = danger signs. Green is never used, so nothing ever reads as "safe".
+   - Red belongs to danger and SOS only.
+   - Nothing important below 16px; every touch target at least 52px.
+   - Motion explains (wind, rain, the SOS hold); it is switched off for "reduce motion". */
+
+@import "tailwindcss";
+@source "../index.html";
+
+/* Night mode is a class on #app (set from Settings), not the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Hind Siliguri", "Noto Sans Bengali", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --color-navy-950: #031820;
+  --color-navy-900: #05222e;
+  --color-navy-800: #0a3545;
+  --color-navy-700: #0b3b4e;
+  --ease-spring: cubic-bezier(.2, .8, .2, 1);
+
+  --animate-page-in: page-in .28s var(--ease-spring);
+  --animate-pop: pop .5s var(--ease-spring);
+  --animate-bob: bob 3.2s ease-in-out infinite;
+  --animate-radar: radar 2.4s ease-out infinite;
+  --animate-cta-pulse: cta-pulse 2.2s ease-out infinite;
+  --animate-alert-glow: alert-glow 1.6s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.2s linear infinite;
+
+  @keyframes page-in { from { opacity: .5; transform: translateY(8px) } to { opacity: 1; transform: none } }
+  @keyframes pop { 0% { transform: scale(.85); opacity: .3 } 60% { transform: scale(1.06); opacity: 1 } 100% { transform: scale(1) } }
+  @keyframes bob { 0%, 100% { transform: translateY(1px) rotate(-2deg) } 50% { transform: translateY(-3px) rotate(2deg) } }
+  @keyframes radar { 0% { transform: scale(.92); opacity: .75 } 100% { transform: scale(1.35); opacity: 0 } }
+  @keyframes cta-pulse { 0% { opacity: 1; transform: scale(.98) } 100% { opacity: 0; transform: scale(1.05) } }
+  @keyframes alert-glow { 0%, 100% { box-shadow: 0 0 0 0 rgb(208 25 27 / .45), var(--sh-2) } 50% { box-shadow: 0 0 0 8px rgb(208 25 27 / 0), var(--sh-2) } }
+  @keyframes shimmer { from { background-position: -200px 0 } to { background-position: 200px 0 } }
+}
+
+/* Theme-switching colour tokens: utilities like bg-surface / text-ink follow night mode. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-ocean: var(--ocean);
+  --color-ocean-2: var(--ocean-2);
+  --color-ocean-tint: var(--ocean-tint);
+  --color-alert: var(--red);
+  --color-alert-2: var(--red-2);
+  --color-alert-ink: var(--red-ink);
+  --color-alert-tint: var(--red-tint);
+  --color-alert-line: var(--red-line);
+  --color-caution: var(--amber);
+  --color-caution-ink: var(--amber-ink);
+  --color-caution-tint: var(--amber-tint);
+  --color-caution-line: var(--amber-line);
+  --color-calm: var(--teal);
+  --color-calm-ink: var(--teal-ink);
+  --color-calm-tint: var(--teal-tint);
+  --color-calm-line: var(--teal-line);
+  --shadow-card: var(--sh-1);
+  --shadow-lift: var(--sh-2);
+}
+
+/* ================= BASE ================= */
+@layer base {
+  :root {
+    --bg: #e6edf0; --surface: #fff; --surface-2: #f2f6f8;
+    --ink: #071b24; --ink-2: #334b56; --ink-3: #566d78;
+    --line: #d2dee4; --line-2: #b3c6cf;
+    --ocean: #0a5f80; --ocean-2: #074b66; --ocean-tint: #e2eff5;
+    --red: #d0191b; --red-2: #a10d10; --red-ink: #8f0b0e; --red-tint: #fdebea; --red-line: #f0b4b1;
+    --amber: #f2a300; --amber-ink: #6e4500; --amber-tint: #fff4d9; --amber-line: #eac46c;
+    --teal: #0b7b70; --teal-ink: #06574f; --teal-tint: #e1f3f0; --teal-line: #97d2c9;
+    --sh-1: 0 1px 2px rgb(5 34 46 / .06), 0 3px 10px rgb(5 34 46 / .06);
+    --sh-2: 0 2px 6px rgb(5 34 46 / .08), 0 14px 34px rgb(5 34 46 / .12);
+    -webkit-text-size-adjust: 100%;
+  }
+  /* Night mode: dark and low-glare, colour meaning unchanged. */
+  .app.dark {
+    --bg: #04131a; --surface: #0b212b; --surface-2: #0f2b37;
+    --ink: #e8f1f4; --ink-2: #b4c8d0; --ink-3: #8ba3ad;
+    --line: #183a47; --line-2: #285466;
+    --ocean: #47b0d6; --ocean-2: #7ccae7; --ocean-tint: #0f3444;
+    --red: #ff4747; --red-2: #d62a2a; --red-ink: #ffb3b0; --red-tint: #3b1013; --red-line: #7c2a2d;
+    --amber: #ffb72b; --amber-ink: #ffd88a; --amber-tint: #33250a; --amber-line: #6e5216;
+    --teal: #2cc2b0; --teal-ink: #8be5da; --teal-tint: #0b302c; --teal-line: #1f6158;
+    --sh-1: 0 1px 2px rgb(0 0 0 / .3); --sh-2: 0 8px 24px rgb(0 0 0 / .4);
+  }
+  html { @apply bg-bg font-sans text-ink; }
+  html:has(.app.large) { font-size: 115%; }
+  html:has(.app.dark) { background: #020c11; }
+  body { @apply m-0 text-[1.0625rem] leading-normal; }
+  button { @apply cursor-pointer; -webkit-tap-highlight-color: transparent; }
+  :focus-visible { @apply outline-3 outline-offset-3 outline-caution; }
+  a { @apply text-ocean underline; }
+  h2 { @apply mx-0.5 mt-1 mb-3.5 text-[1.55rem] leading-tight font-bold tracking-tight; }
+  h3 { @apply mb-2 text-lg font-bold; }
+  p { @apply my-[.45em]; }
+  small { @apply leading-snug; }
+}
+
+/* ================= COMPONENTS ================= */
+@layer components {
+  .center { @apply text-center; }
+  svg.i { @apply block size-[1em] shrink-0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---------- Shell ---------- */
+  .app { @apply relative mx-auto min-h-dvh max-w-[520px] bg-bg pb-26 text-ink; }
+  @media (min-width: 560px) {
+    .app { @apply my-5 min-h-[calc(100dvh-40px)] overflow-hidden rounded-[30px]; box-shadow: 0 30px 80px rgb(5 34 46 / .22); }
+  }
+  .top {
+    @apply sticky top-0 z-20 flex items-center gap-3 overflow-hidden px-4 pt-3.5 pb-4 text-white;
+    background: linear-gradient(165deg, var(--color-navy-700) 0%, var(--color-navy-900) 70%);
+    box-shadow: 0 6px 20px rgb(5 34 46 / .28);
+  }
+  .dark .top { background: linear-gradient(165deg, #0a2e3c, var(--color-navy-950) 70%); }
+  .top::after {
+    content: ""; @apply pointer-events-none absolute inset-x-0 bottom-0 h-3.5 opacity-20;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='14' viewBox='0 0 80 14'%3E%3Cpath d='M0 9 Q10 2 20 9 T40 9 T60 9 T80 9' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E") repeat-x bottom / 80px 14px;
+    animation: tide 9s linear infinite;
+  }
+  .top > div { @apply flex min-w-0 flex-1 items-center gap-3; }
+  .top > div > div { @apply min-w-0; }
+  .brand-mark {
+    @apply grid size-11 shrink-0 place-items-center rounded-[14px] text-2xl;
+    background: linear-gradient(145deg, #12607b, #0a3f53);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 2px 6px rgb(0 0 0 / .25);
+  }
+  .brand { @apply text-[1.2rem] leading-tight font-bold tracking-wide; }
+  .sub { @apply truncate text-[.85rem] leading-snug font-medium opacity-80; }
+  .gear { @apply grid size-12 shrink-0 place-items-center rounded-[14px] border border-white/20 bg-white/10 text-[23px] text-white transition-colors active:bg-white/25; }
+
+  .page { @apply hidden px-4 pt-4 pb-2; }
+  .page.active { @apply block animate-page-in; }
+
+  /* ---------- Cards ---------- */
+  .card { @apply mb-3.5 rounded-[20px] border border-line bg-surface p-[18px] shadow-card; }
+  .card.warning { @apply border-caution-line border-l-[6px] border-l-caution bg-caution-tint text-caution-ink shadow-none; }
+  .card.warning :where(b, h3, p, .mini) { @apply text-caution-ink; }
+  .card.danger { @apply border-alert-line bg-alert-tint; }
+  .muted { @apply text-[.95rem] text-ink-2; }
+  .mini { @apply text-sm leading-snug text-ink-3; }
+  .tag { @apply text-[.8rem] font-bold tracking-wider uppercase; }
+  .row { @apply flex flex-wrap items-center justify-between gap-2.5; }
+  .grid { @apply grid-cols-2 gap-3; }
+  .line { @apply flex gap-2.5; }
+  .line > * { @apply min-w-0; }
+  .big { @apply mt-2 mb-1 text-[1.65rem] leading-tight font-bold tracking-tight; }
+  .stat { @apply text-[1.35rem] leading-snug font-bold; }
+  .offline { @apply mb-3.5 flex items-center gap-2.5 rounded-2xl bg-caution px-3.5 py-3 text-base font-bold text-[#2b1b00]; }
+
+  /* ---------- Buttons & fields ---------- */
+  .primary, .secondary {
+    @apply inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl px-4 py-3 text-center text-[1.05rem] leading-tight font-bold no-underline;
+    transition: transform .1s, filter .15s, background-color .15s;
+  }
+  .primary {
+    @apply w-full border-0 text-white;
+    background: linear-gradient(180deg, #0c6e93, #085675);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 4px 12px rgb(8 86 117 / .28);
+  }
+  .dark .primary { background: linear-gradient(180deg, #1586b0, #0e6c90); }
+  .secondary { @apply border-[1.5px] border-line-2 bg-surface text-ocean-2 active:bg-surface-2; }
+  .primary:active, .secondary:active, .action:active { transform: scale(.97); }
+  .primary:active { filter: brightness(.92); }
+  .full { @apply w-full; }
+  .line .primary, .line .secondary { @apply flex-1; }
+  .field {
+    @apply min-h-14 w-full min-w-0 rounded-2xl border-[1.5px] border-line-2 bg-surface px-3.5 py-3 text-[1.05rem] text-ink;
+    @apply focus:border-ocean focus:outline-none focus:ring-4 focus:ring-ocean/20;
+  }
+  textarea.field { @apply min-h-24 resize-y; }
+  select.field {
+    @apply appearance-none pr-11;
+    background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23566D78' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
+  }
+  .label { @apply mx-0.5 mt-4 mb-2 block text-base font-bold text-ink; }
+
+  /* ---------- Status card: the most important thing on screen ---------- */
+  .hero { @apply relative overflow-hidden rounded-[26px] border-2 px-[18px] pt-[18px] pb-4 shadow-lift; transition: background .4s, border-color .4s; }
+  .hero::before { content: ""; @apply absolute inset-x-0 top-0 h-2; background: var(--status, var(--amber)); }
+  .hero .row .tag { @apply text-ink-2; }
+  .hero #gpsBadge { @apply rounded-full border border-line bg-surface-2 px-3 py-1 text-[.85rem] font-semibold text-ink-2; }
+  .hero #safetyDescription { @apply mt-1 mb-0.5 text-[1.05rem] font-medium whitespace-pre-line text-ink; }
+  .hero #weatherTime { @apply mt-1.5 mb-3.5; }
+  .hero #safetyHeadline { @apply animate-pop; }
+  .hero[data-level="unknown"] { --status: var(--amber); @apply border-caution-line; background: linear-gradient(180deg, var(--amber-tint), var(--surface) 70%); }
+  .hero[data-level="unknown"] .big { @apply text-caution-ink; }
+  .hero[data-level="clear"] { --status: var(--teal); @apply border-calm-line; background: linear-gradient(180deg, var(--teal-tint), var(--surface) 70%); }
+  .hero[data-level="clear"] .big { @apply text-calm-ink; }
+  .hero[data-level="risk"] { --status: var(--red); @apply animate-alert-glow border-alert; background: linear-gradient(180deg, var(--red-tint), var(--surface) 75%); }
+  .hero[data-level="risk"] .big { @apply text-alert-ink; }
+  .hero[data-level="stale"] { --status: repeating-linear-gradient(135deg, var(--amber) 0 14px, #1f1600 14px 28px); @apply border-caution; background: linear-gradient(180deg, var(--amber-tint), var(--surface) 70%); }
+  .hero[data-level="stale"] .big { @apply text-caution-ink; }
+  .hero.loading::before { background: linear-gradient(90deg, var(--ocean-tint), var(--ocean), var(--ocean-tint)); background-size: 200px 100%; @apply animate-shimmer; }
+  #accuForecast { @apply mt-1 mb-3.5 rounded-2xl border border-line bg-surface-2 px-3.5 py-3 text-[.95rem] text-ink-2; }
+  #accuForecast > b { @apply mb-1 block text-ink; }
+  .fc-row { @apply flex justify-between gap-2.5 border-t border-line py-2; }
+  .fc-row:first-of-type { @apply border-t-0; }
+  .fc-row span { @apply font-semibold text-ink; }
+  .fc-row b { @apply text-right whitespace-nowrap text-ink; }
+  .fc-row small { @apply block text-[.82rem] font-medium whitespace-normal text-ink-3; }
+  .fc-row.fc-risk small { @apply font-bold text-alert-ink; }
+
+  /* ---------- SOS button on home ---------- */
+  .sos-cta {
+    @apply relative mt-0.5 mb-4 min-h-[76px] rounded-[20px] text-[1.3rem] tracking-wide;
+    background: linear-gradient(180deg, #e5292b, #b31214) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), 0 8px 22px rgb(179 18 20 / .38) !important;
+  }
+  .sos-cta::after { content: ""; @apply pointer-events-none absolute -inset-1 animate-cta-pulse rounded-[24px] border-[3px] border-alert/45; }
+
+  /* ---------- Animated weather illustration ---------- */
+  .weather-scene {
+    @apply relative mb-3 flex min-h-[124px] items-center overflow-hidden rounded-[20px] py-4 pr-40 pl-[18px] text-white shadow-lift;
+    background: var(--sky, linear-gradient(160deg, #1b7fa6, #0a4760 60%, #073648));
+    transition: background .6s;
+  }
+  .weather-scene::after {
+    content: ""; @apply pointer-events-none absolute -inset-x-32 -bottom-0.5 h-6 opacity-25;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='22' viewBox='0 0 120 22'%3E%3Cpath d='M0 12 Q15 2 30 12 T60 12 T90 12 T120 12 V22 H0Z' fill='%23fff'/%3E%3C/svg%3E") repeat-x bottom / 120px 22px;
+    animation: tide 6s linear infinite;
+  }
+  .weather-scene[data-scene="clear"] { --sky: linear-gradient(160deg, #2a9bc9, #0e6a8e 60%, #08506b); }
+  .weather-scene[data-scene="cloudy"] { --sky: linear-gradient(160deg, #4f7384, #2e4f5e 60%, #1f3a47); }
+  .weather-scene[data-scene="rain"] { --sky: linear-gradient(160deg, #3d5e6e, #22404e 60%, #162f3a); }
+  .weather-scene[data-scene="storm"] { --sky: linear-gradient(160deg, #2a3140, #161c27 60%, #0d121a); }
+  .weather-scene[data-scene="wind"] { --sky: linear-gradient(160deg, #2d6f86, #174a5c 60%, #0f3644); }
+  .weather-scene[data-scene="warn"] { --sky: linear-gradient(160deg, #7a5410, #4a340b 60%, #2e2108); }
+  .scene-icon, .scene-spark { @apply hidden; }
+  .scene-copy { @apply z-[1] flex min-w-0 flex-col gap-1; }
+  .scene-copy b { @apply text-[1.15rem] leading-tight font-bold; }
+  .scene-copy span { @apply text-[.92rem] leading-snug opacity-90; }
+  .scene-art { @apply pointer-events-none absolute right-0 bottom-0 h-[124px] w-[170px]; }
+  .scene-art * { transform-box: fill-box; transform-origin: center; }
+  .scene-art .sun, .scene-art .cloud-a, .scene-art .cloud-b, .scene-art .rain, .scene-art .bolt, .scene-art .streaks { @apply opacity-0; transition: opacity .6s; }
+  /* which parts show for each condition */
+  .weather-scene:not([data-scene]) .sun, [data-scene="partly"] .sun, [data-scene="clear"] .sun { @apply opacity-100; }
+  .weather-scene:not([data-scene]) .cloud-a, [data-scene="partly"] .cloud-a, [data-scene="cloudy"] .cloud-a, [data-scene="rain"] .cloud-a,
+  [data-scene="storm"] .cloud-a, [data-scene="wind"] .cloud-a, [data-scene="warn"] .cloud-a { @apply opacity-100; }
+  [data-scene="cloudy"] .cloud-b, [data-scene="rain"] .cloud-b, [data-scene="storm"] .cloud-b, [data-scene="warn"] .cloud-b { @apply opacity-100; }
+  [data-scene="rain"] .rain, [data-scene="storm"] .rain { @apply opacity-100; }
+  [data-scene="storm"] .bolt { @apply opacity-100; }
+  [data-scene="wind"] .streaks, [data-scene="storm"] .streaks { @apply opacity-100; }
+  [data-scene="storm"] .cloud-a circle, [data-scene="storm"] .cloud-a rect { fill: #5b6677; }
+  [data-scene="storm"] .cloud-b circle, [data-scene="storm"] .cloud-b rect { fill: #3c4656; }
+  .scene-art .rays { animation: spin 24s linear infinite; }
+  .scene-art .sun-core { animation: glow 4s ease-in-out infinite; }
+  .scene-art .cloud-a { animation: drift 9s ease-in-out infinite; }
+  .scene-art .cloud-b { animation: drift 12s ease-in-out infinite reverse; }
+  [data-scene="wind"] .cloud-a, [data-scene="storm"] .cloud-a { animation-duration: 4s; }
+  .scene-art .rain line { animation: fall 0.9s linear infinite; }
+  .scene-art .rain line:nth-child(2) { animation-delay: -.3s; }
+  .scene-art .rain line:nth-child(3) { animation-delay: -.6s; }
+  .scene-art .rain line:nth-child(4) { animation-delay: -.15s; }
+  .scene-art .rain line:nth-child(5) { animation-delay: -.45s; }
+  .scene-art .bolt { animation: flash 3.2s steps(1) infinite; }
+  [data-scene="storm"] .bolt { animation: flash 3.2s steps(1) infinite; }
+  .scene-art .streaks line { stroke-dasharray: 18 40; animation: streak 1.4s linear infinite; }
+  .scene-art .streaks line:nth-child(2) { animation-delay: -.5s; }
+  .scene-art .streaks line:nth-child(3) { animation-delay: -.9s; }
+  .scene-art .boat { animation: bob 3.2s ease-in-out infinite; }
+  [data-scene="storm"] .boat, [data-scene="wind"] .boat { animation-duration: 1.6s; }
+
+  /* ---------- Weather readings ---------- */
+  .weather-metrics { @apply mb-4 grid grid-cols-2 gap-3; }
+  .weather-metric {
+    @apply grid min-w-0 grid-cols-[auto_1fr] items-baseline gap-x-1.5 rounded-[20px] border border-line bg-surface p-3.5 shadow-card;
+    grid-template-areas: "label label" "visual visual" "value unit" "hint hint";
+  }
+  .wm-label { grid-area: label; @apply text-[.95rem] leading-tight font-bold text-ink-2; }
+  .weather-visual { grid-area: visual; @apply relative mt-2.5 mb-2 flex h-16 items-center justify-center overflow-hidden rounded-xl bg-ocean-tint text-ocean; }
+  .wm-value { grid-area: value; @apply text-[2.1rem] leading-none font-bold tracking-tight wrap-anywhere text-ink tabular-nums; }
+  .wm-value.pop { @apply animate-pop; }
+  .wm-unit { grid-area: unit; @apply text-[.95rem] font-semibold text-ink-3; }
+  .weather-hint { grid-area: hint; @apply mt-1.5 text-[.85rem] leading-snug text-ink-3; }
+  .weather-metric.feature { @apply col-span-2 grid-cols-[auto_1fr_132px] items-end; grid-template-areas: "label label visual" "value unit visual" "hint hint visual"; }
+  .weather-metric.feature .weather-visual { @apply my-0 mr-0 ml-2 h-full min-h-24 self-stretch; }
+  .weather-metric.feature .wm-value { @apply mt-2 text-[2.7rem]; }
+  .weather-metric.feature .wm-label { @apply self-start; }
+  .motion { @apply relative z-[2] inline-flex text-[34px]; }
+  .motion svg.i { @apply size-[34px]; stroke-width: 2.2; }
+  .visibility-boat { animation: sail 4s ease-in-out infinite; }
+  .fog-line { @apply absolute left-[12%] z-[3] h-[5px] w-[76%] rounded-md bg-current opacity-30 blur-[1px]; animation: fog 4s ease-in-out infinite; }
+  .f1 { @apply top-4; }
+  .f2 { @apply top-[30px] left-[20%] w-[60%]; animation-delay: .5s; }
+  .f3 { @apply top-11 left-[16%] w-[68%]; animation-delay: 1s; }
+  .pressure-face { @apply relative mt-3.5 block size-[52px] rounded-full border-[6px] border-current border-b-transparent text-[0px] text-ocean; }
+  .pressure-needle { @apply absolute top-0.5 left-[18px] h-[22px] w-1 rounded bg-alert; transform-origin: 50% 100%; transition: transform .8s var(--ease-spring); }
+  .wind-lines { @apply absolute left-2.5 flex w-[70px] flex-col gap-2; }
+  .wind-lines i { @apply block h-1 rounded-lg bg-current opacity-40; animation: stream 1.6s ease-in-out infinite; }
+  .wind-lines i:nth-child(1) { @apply w-[60px]; }
+  .wind-lines i:nth-child(2) { @apply w-11; animation-delay: .2s; }
+  .wind-lines i:nth-child(3) { @apply w-[54px]; animation-delay: .4s; }
+  .wind-motion { @apply ml-8; animation: nudge 2s ease-in-out infinite; }
+  .visual-direction { background: radial-gradient(circle at 50% 50%, var(--surface) 0 22px, var(--ocean-tint) 23px); }
+  .direction-orbit { @apply absolute top-[3px] text-xs font-bold text-alert; }
+  .direction-motion { transition: transform .9s var(--ease-spring); }
+  .gust-burst { @apply absolute left-[16%] opacity-50; animation: spark 1.2s ease-in-out infinite; }
+  .gust-burst svg.i { @apply size-5; }
+  .gust-burst.second { @apply right-[16%] left-auto; animation-delay: .6s; }
+  .gust-motion { animation: surge 1.2s ease-in-out infinite; }
+  /* Waves: the drawn swell grows with the real wave height (--amp set from the data). */
+  .visual-waves { background: linear-gradient(180deg, var(--ocean-tint) 0%, var(--surface-2) 100%); }
+  .wave-svg { @apply absolute inset-x-0 bottom-0 h-[70%] w-full; transform-origin: bottom; transform: scaleY(var(--amp, 1)); transition: transform .9s var(--ease-spring); }
+  .wave { fill: var(--ocean); }
+  .w1 { opacity: .3; animation: wave-roll 3.2s linear infinite; }
+  .w2 { opacity: .55; animation: wave-roll 2.2s linear infinite reverse; }
+  .wave-boat { @apply absolute top-3 left-1/2 -ml-[17px]; animation: bob 2.6s ease-in-out infinite; }
+
+  /* A single reading past a warning level: amber when worth watching, red when it is a danger sign. */
+  .weather-metric.is-caution { @apply border-2 border-caution; background: linear-gradient(180deg, var(--amber-tint), var(--surface) 75%); }
+  .weather-metric.is-caution .wm-value { @apply text-caution-ink; }
+  .weather-metric.is-risk { @apply border-2 border-alert; background: linear-gradient(180deg, var(--red-tint), var(--surface) 75%); }
+  .weather-metric.is-risk .wm-value, .weather-metric.is-risk .wm-label { @apply text-alert-ink; }
+  .weather-metric.is-risk .weather-visual { @apply bg-alert-tint text-alert; }
+
+  /* ---------- Quick actions ---------- */
+  .action {
+    @apply flex min-h-[118px] flex-col items-start justify-between gap-3.5 rounded-[20px] border border-line bg-surface p-4 text-left text-[1.08rem] leading-tight font-bold text-ink shadow-card;
+    transition: transform .1s, box-shadow .2s;
+  }
+  .action > span { @apply grid size-12 place-items-center rounded-[14px] bg-ocean-tint text-[25px] text-ocean; }
+  #home > .grid { @apply mb-4; }
+  #home > .card.warning h3 { @apply flex items-center gap-2; }
+  #home > .card.warning p { @apply mb-3 text-[1.02rem] font-medium; }
+  #home > .card.warning .secondary { @apply border-caution-line bg-white/60 text-caution-ink dark:bg-black/20; }
+
+  /* ---------- Bottom navigation ---------- */
+  .bottom {
+    @apply fixed bottom-0 left-1/2 z-30 flex w-full max-w-[520px] -translate-x-1/2 items-stretch justify-around gap-0.5 border-t border-line px-2 pt-2 backdrop-blur-md;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    background: rgb(255 255 255 / .92);
+    box-shadow: 0 -6px 24px rgb(5 34 46 / .08);
+  }
+  .dark .bottom { background: rgb(8 26 34 / .94); }
+  @media (min-width: 560px) { .bottom { @apply bottom-5 rounded-b-[30px]; } }
+  .tab { @apply flex min-h-15 flex-1 flex-col items-center justify-center gap-[3px] rounded-2xl border-0 bg-transparent px-0.5 py-1.5 text-[.8rem] leading-none font-bold text-ink-3; }
+  .tab > span { @apply grid h-8 w-[52px] place-items-center rounded-full text-[25px]; transition: background .25s, transform .25s var(--ease-spring); }
+  .tab.active { @apply text-ocean-2; }
+  .tab.active > span { @apply bg-ocean-tint; transform: translateY(-1px); }
+  .tab[data-page="sos"] { @apply text-alert; }
+  .tab[data-page="sos"] > span { @apply h-9 w-14 bg-alert text-white; box-shadow: 0 4px 12px rgb(208 25 27 / .4); }
+  .tab[data-page="sos"].active > span { @apply bg-alert-2; }
+
+  /* ---------- SOS page ---------- */
+  #sos h2 { @apply flex items-center justify-center gap-2 text-alert-ink; }
+  #sos .card.danger {
+    @apply relative overflow-hidden border-0 px-[18px] pt-5 pb-[18px] text-white;
+    background: radial-gradient(120% 70% at 50% 40%, #c4161e 0%, #8e0b12 60%, #6a070c 100%);
+    box-shadow: 0 16px 40px rgb(126 10 16 / .35);
+  }
+  #sos .card.danger > b { @apply inline-block rounded-full border border-white/25 bg-black/25 px-3 py-1 text-[.85rem] tracking-wide; }
+  #sos .card.danger p { @apply text-base text-white/90; }
+  #sos .card.danger .mini { @apply text-white/75; }
+  #sos .card.danger .stat { @apply min-h-[1.6em] text-[1.4rem] text-white; }
+  .sos {
+    @apply relative mx-auto mt-6 mb-5 size-[236px] rounded-full p-3 select-none;
+    touch-action: none; -webkit-user-select: none;
+    background: conic-gradient(#fff var(--progress, 0%), rgb(255 255 255 / .22) 0);
+  }
+  .sos::before, .sos::after { content: ""; @apply pointer-events-none absolute inset-0 animate-radar rounded-full border-2 border-white/45; }
+  .sos::after { animation-delay: 1.2s; }
+  .sos-inner {
+    @apply relative z-[1] flex size-full flex-col items-center justify-center rounded-full text-[3.4rem] leading-none font-extrabold tracking-wider text-white;
+    background: radial-gradient(circle at 50% 30%, #ff4a4a, #d0191b 55%, #9e0d10);
+    box-shadow: inset 0 -10px 0 rgb(0 0 0 / .18), inset 0 3px 0 rgb(255 255 255 / .25), 0 10px 24px rgb(0 0 0 / .35);
+    animation: heartbeat 1.8s ease-in-out infinite;
+  }
+  .sos-inner small { @apply mt-1.5 text-[2rem] font-bold opacity-95; }
+  #sos .card.warning > b { @apply text-[1.15rem]; }
+  .danger-options { @apply mt-3 grid grid-cols-2 gap-2.5; }
+  .danger-options label {
+    @apply relative flex min-h-[76px] cursor-pointer items-center justify-start gap-2.5 rounded-2xl border-2 border-line-2 bg-surface px-3 py-2.5 text-left font-bold text-ink;
+    transition: border-color .15s, background .15s, transform .1s;
+  }
+  .danger-options label:active { transform: scale(.97); }
+  .danger-options label:has(input:checked) { @apply border-alert bg-alert-tint; box-shadow: inset 0 0 0 2px var(--red); }
+  /* The real checkbox stays for screen readers and keyboards; the whole tile is the target,
+     and a check badge shows the choice. */
+  .danger-options input { @apply sr-only; }
+  .danger-options label:has(input:focus-visible) { @apply outline-3 outline-offset-2 outline-caution; }
+  .danger-options label:has(input:checked)::after {
+    content: "✓"; @apply absolute -top-2 -right-2 grid size-7 place-items-center rounded-full bg-alert text-base font-extrabold text-white animate-pop;
+    box-shadow: 0 2px 6px rgb(0 0 0 / .25);
+  }
+  .danger-icon { @apply min-w-8 text-center text-[28px] leading-none; }
+  .danger-copy { @apply flex flex-col gap-0.5 text-base leading-tight font-bold; }
+  .danger-copy small { @apply text-[.8rem] font-medium text-ink-3; }
+  .danger-copy br { @apply hidden; }
+  #sos > .secondary { @apply mb-2; }
+
+  /* ---------- Siren alarm screen ----------
+     Flashes red/dark once per second (well under the 3-per-second seizure threshold). */
+  .siren-overlay { @apply fixed inset-0 z-[60] flex items-center justify-center p-6 text-white; background: #b31214; animation: siren-flash 1s steps(1) infinite; }
+  .siren-panel { @apply flex w-full max-w-sm flex-col items-center gap-4 text-center; }
+  .siren-icon { @apply relative grid size-28 place-items-center rounded-full bg-white/15 text-[56px]; }
+  .siren-icon::before, .siren-icon::after { content: ""; @apply pointer-events-none absolute inset-0 animate-radar rounded-full border-[3px] border-white/60; }
+  .siren-icon::after { animation-delay: 1.2s; }
+  .siren-icon svg.i { animation: heartbeat .5s ease-in-out infinite; }
+  #sirenTitle { @apply m-0 text-[2rem] leading-tight font-extrabold tracking-wide text-white; }
+  #sirenNote { @apply m-0 text-[1.05rem] text-white/90; }
+  .siren-stop {
+    @apply mt-4 min-h-24 w-full rounded-[28px] border-0 bg-white text-[2rem] font-extrabold tracking-wider text-[#a10d10];
+    box-shadow: 0 0 0 6px rgb(255 255 255 / .3), 0 16px 40px rgb(0 0 0 / .4);
+  }
+  .siren-stop:active { transform: scale(.97); }
+
+  /* ---------- Direction ---------- */
+  .compass {
+    @apply relative mx-auto mt-2 mb-3 size-60 overflow-hidden rounded-full border-[10px] border-navy-800 dark:border-[#2a5466];
+    background: radial-gradient(circle at 50% 50%, var(--surface) 0 56%, var(--surface-2) 57% 100%);
+    box-shadow: 0 0 0 2px var(--line-2), 0 14px 30px rgb(5 34 46 / .22), inset 0 0 0 2px rgb(255 255 255 / .6);
+  }
+  .compass-ticks {
+    @apply absolute inset-1.5 rounded-full;
+    background: repeating-conic-gradient(from -.5deg, var(--ink-3) 0deg 1deg, transparent 1deg 15deg);
+    -webkit-mask: radial-gradient(circle, transparent 0 80%, #000 81% 87%, transparent 88%);
+    mask: radial-gradient(circle, transparent 0 80%, #000 81% 87%, transparent 88%);
+  }
+  .compass-label { @apply absolute z-[2] text-[1.05rem] font-extrabold text-ink-2; }
+  .compass-n { @apply top-2.5 left-1/2 -translate-x-1/2 text-alert; }
+  .compass-e { @apply top-1/2 right-3 -translate-y-1/2; }
+  .compass-s { @apply bottom-2.5 left-1/2 -translate-x-1/2; }
+  .compass-w { @apply top-1/2 left-3 -translate-y-1/2; }
+  .compass-needle { @apply absolute top-1/2 left-1/2 z-[3] -mt-[45px] -ml-[45px] flex size-[90px] items-center justify-center; transition: transform .8s var(--ease-spring); filter: drop-shadow(0 3px 4px rgb(0 0 0 / .25)); }
+  .compass-hub { @apply absolute top-1/2 left-1/2 z-[4] -m-2 size-4 rounded-full border-4 border-navy-800 bg-surface; }
+  #navigation .card .center > .stat { @apply mt-3; }
+  #navigation .full { @apply mt-2.5; }
+  #navigation .line { @apply mt-3.5; }
+
+  /* ---------- Assistant ---------- */
+  .chat { @apply flex h-[300px] flex-col gap-2.5 overflow-auto rounded-[20px] border border-line bg-surface-2 p-3.5; }
+  .bubble { @apply max-w-[92%] rounded-[18px] rounded-bl-md bg-surface px-3.5 py-3 text-base leading-normal whitespace-pre-wrap shadow-card animate-page-in; }
+  .bubble.mine { @apply self-end rounded-[18px] rounded-br-md bg-ocean text-white; }
+  #assistant .line { @apply mt-3; }
+  #assistant .line .secondary, #assistant .line .primary { @apply w-14 flex-[0_0_56px] p-0 text-[1.3rem]; }
+  #assistant .grid { @apply mt-3; }
+  #assistant .grid .secondary { @apply min-h-16; }
+
+  /* ---------- Crew / Camera ---------- */
+  #contactList ul { @apply mt-1.5 list-disc pl-5; }
+  #contactList li { @apply py-0.5 text-base text-ink; }
+  #crew .primary, #crew .full { @apply mt-3; }
+  #crew textarea { @apply mt-2.5; }
+  .camera-pick { @apply mb-3 flex cursor-pointer; }
+  #cameraPreview { @apply max-h-[260px] w-full rounded-2xl bg-surface-2 object-contain; }
+
+  /* ---------- Settings ---------- */
+  #settings > button.secondary { @apply mb-3; }
+  .language-choice { @apply grid grid-cols-2 gap-2.5; }
+  .language-choice button { @apply min-h-15 rounded-2xl border-2 border-line-2 bg-surface text-[1.1rem] font-bold text-ink; }
+  .language-choice button.selected { @apply border-ocean bg-ocean-tint text-ocean-2; box-shadow: inset 0 0 0 2px var(--ocean); }
+  #settings .primary { @apply mt-4; }
+  #voiceStatus { @apply mx-0.5 mt-2 mb-0; }
+
+  /* ---------- Dialogs ---------- */
+  .permission-overlay { @apply fixed inset-0 z-50 flex items-center justify-center bg-[#031219]/60 p-4 backdrop-blur-sm; }
+  .permission-panel { @apply max-h-[92dvh] w-[min(440px,100%)] overflow-auto rounded-[26px] bg-surface p-6 text-ink animate-page-in; box-shadow: 0 24px 60px rgb(0 0 0 / .35); }
+  .permission-symbol { @apply mx-auto grid size-21 place-items-center rounded-[26px] bg-ocean-tint text-[44px]; }
+  .permission-panel h2 { @apply mt-3.5 mb-1.5 text-center; }
+  .permission-panel p { @apply text-base; }
+  .permission-panel .primary, .permission-panel .secondary { @apply mt-2.5; }
+  .permission-panel .mini { @apply mt-2.5; }
+  .map-help { @apply mt-1.5 mb-2.5 text-[.95rem] text-ink-2; }
+  .map-box { @apply z-[1] h-[340px] w-full overflow-hidden rounded-2xl border border-line bg-surface-2; }
+  .selected-place { @apply mt-2.5 text-[.95rem] font-bold text-ink; }
+  .map-actions { @apply mt-2.5 flex flex-wrap gap-2.5; }
+  .map-actions button { @apply min-w-[120px] flex-1; }
+
+  /* ---------- Small phones ---------- */
+  @media (max-width: 370px) {
+    .page { @apply px-3; }
+    .big { @apply text-[1.45rem]; }
+    .wm-value { @apply text-[1.8rem]; }
+    .weather-metric.feature { @apply grid-cols-[auto_1fr_104px]; }
+    .weather-metric.feature .wm-value { @apply text-[2.3rem]; }
+    .weather-scene { @apply pr-32; }
+    .scene-art { @apply w-[140px]; }
+    .sos { @apply size-[210px]; }
+    .tab { @apply text-[.72rem]; }
+  }
+}
+
+/* Plain keyframes used by several components. */
+@keyframes tide { to { transform: translateX(80px) } }
+@keyframes spin { to { transform: rotate(360deg) } }
+@keyframes glow { 0%, 100% { opacity: .95 } 50% { opacity: 1; filter: drop-shadow(0 0 6px #ffd34d) } }
+@keyframes drift { 0%, 100% { transform: translateX(-5px) } 50% { transform: translateX(7px) } }
+@keyframes fall { from { transform: translateY(-6px); opacity: 0 } 30% { opacity: 1 } to { transform: translateY(14px); opacity: 0 } }
+@keyframes flash { 0%, 86%, 92%, 100% { opacity: 0 } 88%, 95% { opacity: 1 } }
+@keyframes streak { from { stroke-dashoffset: 58 } to { stroke-dashoffset: 0 } }
+@keyframes sail { 0%, 100% { transform: translate(-6px, 1px) rotate(-3deg) } 50% { transform: translate(6px, -2px) rotate(3deg) } }
+@keyframes fog { 0%, 100% { transform: translateX(-6px) } 50% { transform: translateX(8px) } }
+@keyframes stream { 0%, 100% { transform: translateX(-6px); opacity: .25 } 50% { transform: translateX(12px); opacity: .6 } }
+@keyframes nudge { 0%, 100% { transform: translateX(-3px) } 50% { transform: translateX(5px) } }
+@keyframes wave-roll { to { transform: translateX(-60px) } }
+@keyframes surge { 0%, 100% { transform: translateX(-6px) } 50% { transform: translateX(8px) } }
+@keyframes spark { 0%, 100% { transform: scale(.8); opacity: .25 } 50% { transform: scale(1.15); opacity: .7 } }
+@keyframes heartbeat { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.025) } }
+@keyframes siren-flash { 0% { background: #c4161e } 50% { background: #3a0306 } }
+
+/* "Reduce motion": keep the meaning, drop the movement. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .siren-overlay { animation: none !important; background: #b31214; }
+}
