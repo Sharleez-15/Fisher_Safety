@@ -54,44 +54,90 @@ function buildPrompt({ question, conditions, language, nowIso }) {
   ].join('\n\n');
 }
 
-function createAssistant({ apiKey, model = DEFAULT_MODEL, fetchImpl = globalThis.fetch, now = () => Date.now(), timeoutMs = 20000 } = {}) {
+const RETRY_STATUS = new Set([429, 500, 502, 503, 504]);
+const DEFAULT_FALLBACKS = ['gemini-3.6-flash'];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+/**
+ * Keeps the assistant answering whenever Gemini can be reached at all:
+ * - retries short outages and rate limits (429/5xx/timeouts) with backoff;
+ * - moves to a backup model when a model is missing, overloaded or rejects the request;
+ * - check() verifies the key and model without spending tokens, so the server
+ *   can report a real connection state instead of guessing.
+ */
+function createAssistant({ apiKey, model = DEFAULT_MODEL, fallbackModels = process.env.GEMINI_FALLBACK_MODELS,
+  fetchImpl = globalThis.fetch, now = () => Date.now(), clock = () => Date.now(), sleep = wait,
+  timeoutMs = 12000, totalMs = 22000, retries = 2 } = {}) {
   model = (model || DEFAULT_MODEL).trim();
+  const fallbacks = typeof fallbackModels === 'string' ? fallbackModels.split(',') : (fallbackModels || DEFAULT_FALLBACKS);
+  const models = [...new Set([model, ...fallbacks].map(m => String(m).trim()).filter(Boolean))];
   const configured = keyConfigured(apiKey);
+  const status = { state: configured ? 'unchecked' : 'not_configured', model, checkedAt: null };
+  const mark = (state, m = status.model) => Object.assign(status, { state, model: m, checkedAt: new Date(clock()).toISOString() });
+  const headers = { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey };
+  const url = (m, op = '') => new URL(ENDPOINT + encodeURIComponent(m) + op);
 
   async function ask({ question, conditions, language }) {
     if (!configured) throw httpError('Live AI is not configured. Offline guidance only.', 503);
     const q = typeof question === 'string' ? question.trim() : '';
     if (!q) throw httpError('A question is required.', 400);
     if (q.length > MAX_QUESTION) throw httpError(`Question is too long (max ${MAX_QUESTION} characters).`, 400);
+    const prompt = buildPrompt({ question: q, conditions, language, nowIso: new Date(now()).toISOString() });
+    const deadline = clock() + totalMs;
+    let last = httpError('Gemini could not be reached.', 502);
 
-    const body = {
-      systemInstruction: { parts: [{ text: SYSTEM }] },
-      contents: [{ role: 'user', parts: [{ text: buildPrompt({ question: q, conditions, language, nowIso: new Date(now()).toISOString() }) }] }],
-      generationConfig: { temperature: 0.3, maxOutputTokens: 2048, ...(/^gemini-3/.test(model) ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) }
-    };
-    let res;
-    try {
-      res = await fetchImpl(new URL(ENDPOINT + encodeURIComponent(model) + ':generateContent'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(timeoutMs)
+    for (const m of models) {
+      const body = JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM }] },
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.3, maxOutputTokens: 2048, ...(/^gemini-3/.test(m) ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) }
       });
-    } catch (e) {
-      throw httpError('Gemini could not be reached.', 502);
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        const left = deadline - clock();
+        if (left < 1500) break;
+        let res;
+        try {
+          res = await fetchImpl(url(m, ':generateContent'), { method: 'POST', headers, body, signal: AbortSignal.timeout(Math.min(timeoutMs, left)) });
+        } catch {
+          last = httpError('Gemini could not be reached.', 502);
+          await sleep(400 * 3 ** attempt); continue;                    // network blip or timeout: try again
+        }
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          const cand = data.candidates?.[0];
+          const answer = (cand?.content?.parts || []).filter(p => !p.thought && typeof p.text === 'string').map(p => p.text).join('').trim();
+          if (answer) { mark('connected', m); return { answer, source: 'Gemini', model: m }; }
+          const why = cand?.finishReason || data.promptFeedback?.blockReason || 'empty';
+          last = httpError(`Gemini gave no answer (${why}).`, 502);
+          if (/SAFETY|BLOCK|PROHIBITED/i.test(why)) { mark('connected', m); throw last; } // reachable, but refused this question
+          break;                                                        // empty answer: try the backup model
+        }
+        if (res.status === 401 || res.status === 403) { mark('key_rejected', m); throw httpError(`Gemini rejected the API key (${res.status}).`, 502); }
+        last = httpError(`Gemini request failed (${res.status}).`, res.status === 429 ? 429 : 502);
+        if (!RETRY_STATUS.has(res.status)) break;                       // 400/404: this model will not work, use the backup
+        await sleep(400 * 3 ** attempt);
+      }
     }
-    if (!res.ok) {
-      const status = [400, 401, 403, 404, 429].includes(res.status) ? res.status : 502;
-      throw httpError(`Gemini request failed (${res.status}).`, status);
-    }
-    const data = await res.json().catch(() => ({}));
-    const cand = data.candidates?.[0];
-    const answer = (cand?.content?.parts || []).filter(p => !p.thought && typeof p.text === 'string').map(p => p.text).join('').trim();
-    if (!answer) throw httpError(`Gemini gave no answer (${cand?.finishReason || data.promptFeedback?.blockReason || 'empty'}).`, 502);
-    return { answer, source: 'Gemini', model };
+    mark(last.status === 429 ? 'busy' : 'unreachable');
+    throw last;
   }
 
-  return { ask, configured, model };
+  /** Confirms the key and the first working model with a free metadata call. */
+  async function check() {
+    if (!configured) return { ...status };
+    for (const m of models) {
+      try {
+        const res = await fetchImpl(url(m), { headers, signal: AbortSignal.timeout(timeoutMs) });
+        if (res.ok) { mark('connected', m); return { ...status }; }
+        if (res.status === 401 || res.status === 403) { mark('key_rejected', m); return { ...status }; }
+        if (res.status === 429) { mark('busy', m); return { ...status }; }
+      } catch { /* try the next model, then report unreachable */ }
+    }
+    mark('unreachable', model);
+    return { ...status };
+  }
+
+  return { ask, check, configured, model, models, status: () => ({ ...status }) };
 }
 
 module.exports = { createAssistant, keyConfigured, summarizeConditions, DEFAULT_MODEL };

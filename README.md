@@ -25,6 +25,8 @@ Styles live in `src/styles.css` and are compiled to `public/app.css`, which the 
 
 `GET /api/health` reports configured features and sources (`liveSources`), not provider connectivity. `GET /api/weather?lat=22.2&lon=90.6` returns weather, `marine` (waves), `source` and, when AccuWeather failed and Open-Meteo was used instead, a `notice`. `POST /api/assistant` takes `{question, conditions, language}` and returns `{answer, source:'Gemini', model}`. It returns 503 without a Gemini key (the app then shows offline guidance), 400 for an empty or over-long question (500 characters max), and 429 past 12 questions a minute from one address. The server sends Gemini only the question and the known weather fields, and asks for short answers in simple Bangla that point to 999 in an emergency. The key stays on the server.
 
+To keep the assistant answering, the server retries short outages and rate limits (up to 3 tries per model with backoff, within about 22 s), then moves to the backup models in `GEMINI_FALLBACK_MODELS` (default `gemini-3.6-flash`). At startup and every 10 minutes it confirms the key with a free model lookup; `/api/health` reports `aiStatus` (`connected`, `busy`, `unreachable`, `key_rejected`, `not_configured`) and the assistant page shows it. With no internet (common at sea) the app falls back to built-in offline guidance.
+
 In Bangla mode every live reading is shown in Bangla: Bangla digits, units (কিমি/ঘণ্টা, মিটার, কিমি, হেক্টোপাস্কেল, °সে), wind direction in words, time of day (বিকাল ৪:১৫) and source names.
 
 Read [PLAN.md](PLAN.md), [HANDOVER.md](HANDOVER.md) and [DEVELOPMENT_UPDATE.md](DEVELOPMENT_UPDATE.md) before building.

@@ -26,7 +26,9 @@ function createApp({apiKey=process.env.ACCUWEATHER_API_KEY,geminiKey=process.env
   app.use(express.static(path.join(__dirname,'public')));
   app.get('/api/health',(_req,res)=>res.json({
     ok:true,accuWeatherConfigured:keyConfigured(apiKey),liveSources:weather.sources(),
-    aiConfigured:assistant.configured,aiProvider:assistant.configured?'Gemini':null,emergencyDispatchEnabled:false
+    aiConfigured:assistant.configured,aiProvider:assistant.configured?'Gemini':null,
+    aiStatus:assistant.status().state,aiModel:assistant.configured?assistant.status().model:null,aiCheckedAt:assistant.status().checkedAt,
+    emergencyDispatchEnabled:false
   }));
   app.get('/api/weather',async(req,res)=>{
     res.set('Cache-Control','no-store');
@@ -58,16 +60,22 @@ function createApp({apiKey=process.env.ACCUWEATHER_API_KEY,geminiKey=process.env
       res.status(status).json({error:status===400||status===503?error.message:messages[status]});
     }
   });
+  app.locals.assistant=assistant;
   return app;
 }
 if(require.main===module){
   const PORT=process.env.PORT||3000;
-  createApp().listen(PORT,()=>{
+  const app=createApp();
+  app.listen(PORT,async()=>{
     console.log('Fisher Safety running at http://localhost:'+PORT);
     console.log('Weather: '+(keyConfigured(process.env.ACCUWEATHER_API_KEY)?'AccuWeather (key set, not verified), Open-Meteo backup':'Open-Meteo (no AccuWeather key)')+' · Waves: Open-Meteo Marine');
-    const ai=createAssistant({apiKey:process.env.GEMINI_API_KEY,model:process.env.GEMINI_MODEL});
-    console.log('Live AI: '+(ai.configured?'Gemini '+ai.model+' (key set, not verified)':'not configured (offline guidance only)'));
     console.log('SOS dispatch: not configured (local siren only)');
+    const ai=app.locals.assistant;
+    if(!ai.configured){console.log('Live AI: not configured. Set GEMINI_API_KEY in .env (offline guidance until then).');return}
+    const report=s=>console.log('Live AI: Gemini '+({connected:'connected ('+s.model+')',key_rejected:'KEY REJECTED, check GEMINI_API_KEY',busy:'busy (quota), will retry',unreachable:'unreachable, will retry'}[s.state]||s.state));
+    let last=(await ai.check()).state;report(ai.status());
+    // Re-check every 10 minutes so /api/health shows the real state; log only when it changes.
+    setInterval(async()=>{const s=await ai.check();if(s.state!==last){last=s.state;report(s)}},10*60*1000).unref();
   });
 }
 module.exports={createApp};
