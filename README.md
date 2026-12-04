@@ -27,7 +27,9 @@ Styles live in `src/styles.css` and are compiled to `public/app.css`, which the 
 
 To keep the assistant answering, the server retries short outages and rate limits (up to 3 tries per model with backoff, within about 22 s), then moves to the backup models in `GEMINI_FALLBACK_MODELS` (default `gemini-3.6-flash`). At startup and every 10 minutes it confirms the key with a free model lookup; `/api/health` reports `aiStatus` (`connected`, `busy`, `unreachable`, `key_rejected`, `not_configured`) and the assistant page shows it. With no internet (common at sea) the app falls back to built-in offline guidance.
 
-In Bangla mode every live reading is shown in Bangla: Bangla digits, units (কিমি/ঘণ্টা, মিটার, কিমি, হেক্টোপাস্কেল, °সে), wind direction in words, time of day (বিকাল ৪:১৫) and source names.
+The home screen is built for fishermen who read little or not at all: a weather picture, a big ✓ / ✕ / ! sign with one short line, danger reasons as picture chips, and big picture buttons (🔊 listen, ↻ check weather, 📍 place). Tapping any reading tile or forecast day reads it aloud. Details stay folded under “আরও তথ্য”.
+
+In Bangla mode every live reading is shown in Bangla: Bangla digits, units (কিমি/ঘণ্টা, মিটার, কিমি, মিলিবার, °সে), wind direction in words, time of day (বিকাল ৪:১৫) and source names.
 
 Read [PLAN.md](PLAN.md), [HANDOVER.md](HANDOVER.md) and [DEVELOPMENT_UPDATE.md](DEVELOPMENT_UPDATE.md) before building.
 

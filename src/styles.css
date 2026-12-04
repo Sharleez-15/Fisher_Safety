@@ -203,14 +203,6 @@
   .hero[data-level="stale"] { --status: repeating-linear-gradient(135deg, var(--amber) 0 14px, #1f1600 14px 28px); @apply border-caution; background: linear-gradient(180deg, var(--amber-tint), var(--surface) 70%); }
   .hero[data-level="stale"] .big { @apply text-caution-ink; }
   .hero.loading::before { background: linear-gradient(90deg, var(--ocean-tint), var(--ocean), var(--ocean-tint)); background-size: 200px 100%; @apply animate-shimmer; }
-  #accuForecast { @apply mt-1 mb-3.5 rounded-2xl border border-line bg-surface-2 px-3.5 py-3 text-[.95rem] text-ink-2; }
-  #accuForecast > b { @apply mb-1 block text-ink; }
-  .fc-row { @apply flex justify-between gap-2.5 border-t border-line py-2; }
-  .fc-row:first-of-type { @apply border-t-0; }
-  .fc-row span { @apply font-semibold text-ink; }
-  .fc-row b { @apply text-right whitespace-nowrap text-ink; }
-  .fc-row small { @apply block text-[.82rem] font-medium whitespace-normal text-ink-3; }
-  .fc-row.fc-risk small { @apply font-bold text-alert-ink; }
 
   /* ---------- SOS button on home ---------- */
   .sos-cta {
@@ -284,7 +276,7 @@
   .wm-value.pop { @apply animate-pop; }
   .wm-unit { grid-area: unit; @apply text-[.95rem] font-semibold text-ink-3; }
   /* Direction is a word ("উত্তর-পশ্চিম"), not a number: give it the full width and put the degrees below. */
-  .weather-metric:has(#weatherWindDirection) { grid-template-areas: "label label" "visual visual" "value value" "unit unit" "hint hint"; }
+  .weather-metric:has(#weatherWindDirection) { grid-template-areas: "visual visual" "label label" "value value" "unit unit" "hint hint"; }
   #weatherWindDirection { @apply text-[1.55rem] leading-tight wrap-normal; }
   #weatherWindDegrees { @apply mt-1; }
   .weather-hint { grid-area: hint; @apply mt-1.5 text-[.85rem] leading-snug text-ink-3; }
@@ -481,6 +473,81 @@
   .selected-place { @apply mt-2.5 text-[.95rem] font-bold text-ink; }
   .map-actions { @apply mt-2.5 flex flex-wrap gap-2.5; }
   .map-actions button { @apply min-w-[120px] flex-1; }
+
+  /* ---------- Simple, picture-first home (for people who read little) ---------- */
+  .hero { @apply px-3.5 pt-3.5; }
+  .hero .weather-scene { @apply mb-3.5 min-h-[128px] shadow-none; }
+  .hero .scene-copy span { @apply hidden; }
+  .status-main { @apply flex items-center gap-3.5; }
+  .hero .big { @apply m-0 text-[1.7rem] leading-[1.2]; }
+  .status-badge { @apply grid size-[60px] shrink-0 place-items-center rounded-full animate-pop; background: var(--amber); color: #2b1b00; box-shadow: 0 4px 12px rgb(0 0 0 / .18); }
+  .status-badge svg { @apply hidden size-9; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+  .status-badge .b-warn circle { fill: currentColor; stroke: none; }
+  .hero[data-level="clear"] .status-badge { background: var(--teal); @apply text-white; }
+  .hero[data-level="risk"] .status-badge { background: var(--red); @apply text-white; }
+  .hero[data-level="clear"] .b-ok, .hero[data-level="risk"] .b-bad,
+  .hero[data-level="unknown"] .b-warn, .hero[data-level="stale"] .b-warn { @apply block; }
+  .reason-chips { @apply mt-3 flex flex-wrap gap-2; }
+  .reason-chips:empty { @apply hidden; }
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full bg-alert px-3 py-1.5 text-[1rem] leading-none font-bold text-white; }
+  .chip b { @apply text-[1.35rem] leading-none; }
+  .hero-actions { @apply mt-4 grid grid-cols-3 gap-2.5; }
+  .pic-btn {
+    @apply flex min-h-[88px] flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-line-2 bg-surface px-1 py-2 text-center text-[.95rem] leading-tight font-bold text-ocean-2;
+    transition: transform .1s, background-color .15s;
+  }
+  .pic-btn svg.i { @apply size-9; stroke-width: 2.2; }
+  .pic-btn:active { transform: scale(.96); }
+  .pic-btn.listen { @apply border-transparent text-white; background: linear-gradient(180deg, #0c6e93, #085675); }
+  details.more { @apply mt-3.5 border-t border-line pt-1; }
+  details.more summary { @apply flex min-h-11 cursor-pointer list-none items-center gap-2 text-[.95rem] font-bold text-ink-2; }
+  details.more summary::-webkit-details-marker { @apply hidden; }
+  details.more summary::before { content: "ⓘ"; @apply text-[1.2rem] text-ocean; }
+  details.more summary::after { content: "▾"; @apply ml-auto text-ink-3; }
+  details.more[open] summary::after { content: "▴"; }
+  details.more #safetyDescription { @apply mt-2 text-[1rem]; }
+  details.more #weatherTime { @apply mt-1.5 mb-1; }
+
+  .tap-hint { @apply mb-2.5 flex items-center gap-2 px-1 text-[.95rem] font-semibold text-ink-2; }
+  .tap-hint svg.i { @apply size-5 text-ocean; }
+  .weather-metric { @apply relative cursor-pointer; grid-template-areas: "visual visual" "label label" "value unit" "hint hint"; transition: transform .1s; }
+  .weather-metric:active { transform: scale(.97); }
+  .weather-metric:focus-visible { @apply outline-3 outline-offset-2 outline-ocean; }
+  .weather-metric .weather-visual { @apply mt-0 mb-2.5; }
+  .weather-metric .wm-label { @apply mb-1 text-[1rem]; }
+  .weather-metric .weather-hint { @apply sr-only; }
+  .wm-value { @apply text-[1.9rem] whitespace-nowrap wrap-normal; }
+  .wm-unit { @apply min-w-0 text-[.88rem] leading-tight whitespace-nowrap; }
+  .weather-metric.is-risk::after, .weather-metric.is-caution::after {
+    @apply absolute -top-2 -right-2 grid size-8 place-items-center rounded-full text-[1.05rem] font-extrabold animate-pop;
+    box-shadow: 0 2px 6px rgb(0 0 0 / .25);
+  }
+  .weather-metric.is-risk::after { content: "✕"; @apply bg-alert text-white; }
+  .weather-metric.is-caution::after { content: "!"; background: var(--amber); color: #2b1b00; }
+
+  .fc-strip { @apply mb-4 rounded-[20px] border border-line bg-surface p-3.5 shadow-card; }
+  .fc-title { @apply mb-2.5 block text-[1.05rem] font-bold text-ink; }
+  .fc-days { @apply grid grid-cols-5 gap-1.5; }
+  .fc-day { @apply flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border-2 px-0.5 py-2.5 font-bold text-ink; transition: transform .1s; }
+  .fc-day:active { transform: scale(.95); }
+  .fc-ok { @apply border-calm-line bg-calm-tint; }
+  .fc-risk { @apply border-alert bg-alert-tint; }
+  .fc-wd { @apply text-[.95rem] leading-none; }
+  .fc-ic { @apply text-[1.9rem] leading-none; }
+  .fc-mark { @apply grid size-7 place-items-center rounded-full text-[1rem] leading-none font-extrabold text-white; }
+  .fc-ok .fc-mark { background: var(--teal); }
+  .fc-risk .fc-mark { background: var(--red); }
+  .fc-t { @apply text-[.85rem] leading-none text-ink-2; }
+
+  .top .gear + .gear { @apply -ml-1; }
+  .tab { @apply text-[.85rem]; }
+  .tab > span { @apply h-9 text-[27px]; }
+  .tab > span svg.i { @apply size-[26px]; }
+
+  /* SOS choices: big picture first, words under it */
+  .danger-options label { @apply min-h-[108px] flex-col items-center justify-center gap-1.5 text-center; }
+  .danger-icon { @apply text-[2.4rem]; }
+  .danger-copy { @apply items-center; }
 
   /* ---------- Small phones ---------- */
   @media (max-width: 370px) {
