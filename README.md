@@ -2,27 +2,30 @@
 
 Bangla-first visual weather and safety companion for Bangladeshi fishermen.
 
-**NOT FOR MARITIME SAFETY DECISIONS.** This is a prototype, not a certified weather-warning, navigation or emergency-dispatch service. A direction arrow shows bearing, not a safe marine route. The SOS button sounds a loud local siren but sends no message to anyone. Live AI is not configured.
+**NOT FOR MARITIME SAFETY DECISIONS.** This is a prototype, not a certified weather-warning, navigation or emergency-dispatch service. A direction arrow shows bearing, not a safe marine route. The SOS button sounds a loud local siren but sends no message to anyone. AI answers can be wrong.
 
 ## Live data sources
 | Data | Source | Key needed |
 | --- | --- | --- |
 | Current weather + 5-day forecast | AccuWeather when `ACCUWEATHER_API_KEY` is set; otherwise, or if AccuWeather fails, [Open-Meteo](https://open-meteo.com/) | AccuWeather: yes · Open-Meteo: no |
 | Waves (height, period, swell; daily max) | [Open-Meteo Marine](https://open-meteo.com/en/docs/marine-weather-api) | no |
+| AI assistant answers | [Google Gemini](https://ai.google.dev/gemini-api/docs) (`GEMINI_MODEL`, default `gemini-3.8-flash`); offline guidance when unavailable | `GEMINI_API_KEY`: yes |
 
 The app shows which source each reading came from. None of these are official Bangladesh Meteorological Department marine signals. Open-Meteo's free API is for non-commercial use; check its terms before any commercial launch.
 
 ## Local run
 
 1. Install Node.js 20+ and run `npm ci` (or `npm install`).
-2. Optional: copy `.env.example` to `.env` and set a **new** AccuWeather API key. Without it, live weather comes from Open-Meteo. Never commit secrets.
+2. Optional: copy `.env.example` to `.env` and set a **new** AccuWeather API key. Without it, live weather comes from Open-Meteo. For the live AI assistant, set `GEMINI_API_KEY` (from [Google AI Studio](https://aistudio.google.com/apikey)); without it, the assistant gives built-in offline guidance. Never commit secrets.
 3. Run `npm start` and open http://localhost:3000 (do not open index.html as a file).
 4. Run `npm test` to execute mocked API tests.
 
 ### Styles (Tailwind CSS v4)
 Styles live in `src/styles.css` and are compiled to `public/app.css`, which the server serves, so the app needs no internet for styling at sea. After changing styles or adding classes to `index.html`, run `npm run build:css` (or `npm run dev:css` while editing) and commit `public/app.css`.
 
-`GET /api/health` reports configured features and sources (`liveSources`), not provider connectivity. `GET /api/weather?lat=22.2&lon=90.6` returns weather, `marine` (waves), `source` and, when AccuWeather failed and Open-Meteo was used instead, a `notice`. `POST /api/assistant` explicitly returns 503 until live AI exists.
+`GET /api/health` reports configured features and sources (`liveSources`), not provider connectivity. `GET /api/weather?lat=22.2&lon=90.6` returns weather, `marine` (waves), `source` and, when AccuWeather failed and Open-Meteo was used instead, a `notice`. `POST /api/assistant` takes `{question, conditions, language}` and returns `{answer, source:'Gemini', model}`. It returns 503 without a Gemini key (the app then shows offline guidance), 400 for an empty or over-long question (500 characters max), and 429 past 12 questions a minute from one address. The server sends Gemini only the question and the known weather fields, and asks for short answers in simple Bangla that point to 999 in an emergency. The key stays on the server.
+
+In Bangla mode every live reading is shown in Bangla: Bangla digits, units (কিমি/ঘণ্টা, মিটার, কিমি, হেক্টোপাস্কেল, °সে), wind direction in words, time of day (বিকাল ৪:১৫) and source names.
 
 Read [PLAN.md](PLAN.md), [HANDOVER.md](HANDOVER.md) and [DEVELOPMENT_UPDATE.md](DEVELOPMENT_UPDATE.md) before building.
 

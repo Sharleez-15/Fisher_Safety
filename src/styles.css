@@ -283,6 +283,10 @@
   .wm-value { grid-area: value; @apply text-[2.1rem] leading-none font-bold tracking-tight wrap-anywhere text-ink tabular-nums; }
   .wm-value.pop { @apply animate-pop; }
   .wm-unit { grid-area: unit; @apply text-[.95rem] font-semibold text-ink-3; }
+  /* Direction is a word ("উত্তর-পশ্চিম"), not a number: give it the full width and put the degrees below. */
+  .weather-metric:has(#weatherWindDirection) { grid-template-areas: "label label" "visual visual" "value value" "unit unit" "hint hint"; }
+  #weatherWindDirection { @apply text-[1.55rem] leading-tight wrap-normal; }
+  #weatherWindDegrees { @apply mt-1; }
   .weather-hint { grid-area: hint; @apply mt-1.5 text-[.85rem] leading-snug text-ink-3; }
   .weather-metric.feature { @apply col-span-2 grid-cols-[auto_1fr_132px] items-end; grid-template-areas: "label label visual" "value unit visual" "hint hint visual"; }
   .weather-metric.feature .weather-visual { @apply my-0 mr-0 ml-2 h-full min-h-24 self-stretch; }

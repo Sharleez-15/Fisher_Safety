@@ -5,8 +5,8 @@ const {createApp}=require('./server');
 
 // Every upstream call fails: these tests never touch the real internet.
 const offline=async()=>({ok:false,status:502,json:async()=>({})});
-async function withServer(fn){
- const server=createApp({apiKey:'',fetchImpl:offline}).listen(0);
+async function withServer(fn,opts={}){
+ const server=createApp({apiKey:'',geminiKey:'',fetchImpl:offline,...opts}).listen(0);
  await new Promise(r=>server.once('listening',r));
  try{await fn('http://127.0.0.1:'+server.address().port)}finally{server.close()}
 }
@@ -28,3 +28,25 @@ test('no live source reachable reports 503, bad coordinates 400',()=>withServer(
  assert.equal(health.liveSources.weather,'Open-Meteo');
  assert.equal(health.liveSources.marine,'Open-Meteo Marine');
 }));
+const post=(base,body)=>fetch(base+'/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+test('assistant without a Gemini key: 503 so the app uses offline guidance',()=>withServer(async base=>{
+ const r=await post(base,{question:'ঝড় হলে কী করব?'});
+ assert.equal(r.status,503);
+ assert.equal((await (await fetch(base+'/api/health')).json()).aiConfigured,false);
+}));
+test('assistant with a Gemini key answers, and limits each device',()=>{
+ const gemini=async url=>String(url).includes('generativelanguage')
+  ?{ok:true,status:200,json:async()=>({candidates:[{content:{parts:[{text:'লাইফ জ্যাকেট পরুন।'}]}}]})}
+  :offline();
+ return withServer(async base=>{
+  const health=await (await fetch(base+'/api/health')).json();
+  assert.equal(health.aiConfigured,true);
+  assert.equal(health.aiProvider,'Gemini');
+  const r=await post(base,{question:'q',language:'bn-BD',conditions:{weather:{wind_speed_kmh:20}}});
+  assert.equal(r.status,200);
+  assert.equal((await r.json()).answer,'লাইফ জ্যাকেট পরুন।');
+  assert.equal((await post(base,{question:''})).status,400);
+  assert.equal((await post(base,{question:'q'})).status,200);   // 3rd
+  assert.equal((await post(base,{question:'q'})).status,429);   // 4th in a minute with a limit of 3
+ },{geminiKey:'gem-test',fetchImpl:gemini,aiLimit:3});
+});
