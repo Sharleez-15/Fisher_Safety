@@ -56,7 +56,9 @@ test('identify without a key is 503; all models busy is 429', async () => {
 test('prompt templates in prompts/ match fish-service.js (run: node scripts/build-prompts.js)', () => {
   const { TEMPLATES } = require('./scripts/build-prompts');
   for (const [id, model] of Object.entries(TEMPLATES)) {
-    const file = fs.readFileSync(path.join(__dirname, 'prompts', id + '.prompt'), 'utf8');
+    const file = fs.readFileSync(path.join(__dirname, 'prompts', id + '.prompt'), 'utf8').replace(/
+/g, '
+');   // git may check it out with CRLF
     assert.equal(file, promptTemplate(model));
     assert.ok(file.includes(SYSTEM) && file.includes('{{media type=mimeType data=imageData}}'));
   }
