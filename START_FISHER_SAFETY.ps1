@@ -2,11 +2,11 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
-function Show-Info($message, $title = 'Fisher Safety') {
+function Show-Info($message, $title = 'Jele Barta') {
   [System.Windows.Forms.MessageBox]::Show($message, $title, 'OK', 'Information') | Out-Null
 }
 function Show-Error($message) {
-  [System.Windows.Forms.MessageBox]::Show($message, 'Fisher Safety - Setup', 'OK', 'Error') | Out-Null
+  [System.Windows.Forms.MessageBox]::Show($message, 'Jele Barta - Setup', 'OK', 'Error') | Out-Null
 }
 
 $node = Get-Command node.exe -ErrorAction SilentlyContinue
@@ -76,7 +76,7 @@ try {
   $health = Invoke-RestMethod 'http://localhost:3000/api/health' -TimeoutSec 2
   if ($health.ok) {
     Start-Process 'http://localhost:3000'
-    Show-Info 'Fisher Safety is already running. Your browser has been opened.'
+    Show-Info 'Jele Barta is already running. Your browser has been opened.'
     exit 0
   }
 } catch { }
@@ -92,8 +92,8 @@ for ($i = 0; $i -lt 30; $i++) {
   } catch { }
 }
 if (-not $ready) {
-  Show-Error 'The weather server did not start. Keep the black server window open and check the message shown there. If port 3000 is already in use, close the other Fisher Safety window and try again.'
+  Show-Error 'The weather server did not start. Keep the black server window open and check the message shown there. If port 3000 is already in use, close the other Jele Barta window and try again.'
   exit 1
 }
 Start-Process 'http://localhost:3000'
-Show-Info 'Fisher Safety is open in your browser. Keep the black server window open while using the app.'
+Show-Info 'Jele Barta is open in your browser. Keep the black server window open while using the app.'

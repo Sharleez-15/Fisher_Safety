@@ -1,1 +1,23 @@
-<resources><string name="app_name">Fisher Safety</string></resources>
+<resources>
+    <string name="app_name">জেলে বার্তা</string>
+    <string name="sos_channel">কাছের বিপদ সংকেত</string>
+    <string name="sos_channel_desc">১০ কিমির মধ্যে কেউ SOS চাপলে সাইরেন বাজে</string>
+    <string name="sos_title">🆘 কাছে একজন বিপদে আছেন!</string>
+    <string name="sos_body">%1$s কিমি দূরে, %2$s দিকে। দেখতে চাপুন।</string>
+    <string name="sos_stop">সাইরেন থামান</string>
+    <string-array name="sos_dirs">
+        <item>উত্তর</item><item>উত্তর-পূর্ব</item><item>পূর্ব</item><item>দক্ষিণ-পূর্ব</item>
+        <item>দক্ষিণ</item><item>দক্ষিণ-পশ্চিম</item><item>পশ্চিম</item><item>উত্তর-পশ্চিম</item>
+    </string-array>
+    <string name="update_title">নতুন সংস্করণ এসেছে</string>
+    <string name="update_body">জেলে বার্তার নতুন সংস্করণ (%1$s) এসেছে। এখনই হালনাগাদ করুন।</string>
+    <string name="update_now">হালনাগাদ করুন</string>
+    <string name="update_later">পরে</string>
+    <string name="update_downloading">নতুন সংস্করণ নামানো হচ্ছে… শেষ হলে বসানোর পর্দা আসবে।</string>
+    <string name="update_allow">হালনাগাদ বসাতে একবার অনুমতি দিন: পরের পর্দায় “এই উৎস থেকে অনুমতি দিন” চালু করে পেছনে ফিরে আসুন।</string>
+    <string name="update_open_settings">অনুমতি দিন</string>
+    <string name="update_failed">অ্যাপের ভেতরে হালনাগাদ করা গেল না। ওয়েবসাইট থেকে নতুন সংস্করণ নামান।</string>
+    <string name="update_latest">আপনার অ্যাপ সবচেয়ে নতুন সংস্করণে আছে।</string>
+    <string name="offline_message">জেলে বার্তা সার্ভারে পৌঁছাতে পারছে না।\nইন্টারনেট দেখে আবার চেষ্টা করুন। পুরোনো তথ্য দেখে সাগরে যাওয়ার সিদ্ধান্ত নেবেন না।</string>
+    <string name="retry">আবার চেষ্টা করুন</string>
+</resources>

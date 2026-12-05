@@ -1,4 +1,4 @@
-FISHER SAFETY — BIG ICONS & ANIMATIONS
+JELE BARTA (জেলে বার্তা) — BIG ICONS & ANIMATIONS
 
 This is the updated visual build. It includes larger weather illustrations, animated visibility fog and boat, animated wind and gusts, a pressure gauge, rotating wind direction arrow, animated weather scene, larger navigation/action icons, and larger SOS danger icons.
 

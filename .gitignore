@@ -10,3 +10,13 @@ android/**/build/
 *.aab
 *.jks
 *.keystore
+
+public/downloads/
+android/firebase-app.json
+.firebase/
+functions/lib/
+functions/node_modules/
+functions/.env*
+dist/
+firebase-debug.log
+*-debug.log

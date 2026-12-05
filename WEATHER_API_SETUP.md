@@ -1,4 +1,4 @@
-# How to connect AccuWeather to Fisher Safety
+# How to connect AccuWeather to জেলে বার্তা
 
 The current project uses **AccuWeather on the Node.js backend**. Never place the API key in `index.html`, Android code, Gradle files or any client-side configuration. No API key is required to compile the Android app.
 

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05222E">
+<title>জেলে বার্তা — অ্যাপ ডাউনলোড</title>
+<meta name="description" content="জেলে বার্তা অ্যাপ ডাউনলোড করুন: সাগরের আবহাওয়া, ঢেউ আর বিপদে কাছের জেলেদের ফোনে সাইরেন।">
+<meta property="og:title" content="জেলে বার্তা — অ্যাপ ডাউনলোড">
+<meta property="og:description" content="সাগরের আবহাওয়া, ঢেউ আর বিপদে কাছের জেলেদের ফোনে সাইরেন।">
+<meta property="og:image" content="/icons/icon-512.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap">
+<style>
+  :root { --navy:#05222E; --sea:#0b4a5e; --ink:#10242c; --ink2:#4b6470; --line:#dbe6ea; --red:#d81f26; --green:#18794e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Hind Siliguri", system-ui, sans-serif; color: var(--ink); background: #eef4f6; line-height: 1.5; }
+  .hero { background: linear-gradient(180deg, var(--sea), var(--navy)); color: #fff; text-align: center; padding: 40px 20px 72px; position: relative; overflow: hidden; }
+  .hero::after { content: ""; position: absolute; left: -10%; right: -10%; bottom: -40px; height: 90px; background: #eef4f6; border-radius: 50% 50% 0 0; }
+  .logo { width: 104px; height: 104px; border-radius: 26px; box-shadow: 0 12px 30px rgb(0 0 0 / .35); }
+  h1 { margin: 14px 0 2px; font-size: 2.2rem; line-height: 1.2; }
+  .en { opacity: .8; font-size: 1rem; margin: 0; }
+  .tag { margin: 10px auto 0; max-width: 30rem; font-size: 1.1rem; opacity: .95; }
+  .pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; position: relative; z-index: 1; }
+  .pill { background: rgb(255 255 255 / .14); border: 1px solid rgb(255 255 255 / .25); border-radius: 999px; padding: 4px 12px; font-size: .95rem; }
+  main { max-width: 34rem; margin: -40px auto 0; padding: 0 16px 40px; position: relative; z-index: 2; display: grid; gap: 16px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 20px; box-shadow: 0 6px 20px rgb(5 34 46 / .08); }
+  .card h2 { margin: 0 0 4px; font-size: 1.35rem; display: flex; align-items: center; gap: 10px; }
+  .card h2 .ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 1.5rem; background: #e7f3f6; }
+  .card p { margin: 6px 0; color: var(--ink2); }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 60px; margin-top: 14px; border: 0; border-radius: 16px;
+         font: 700 1.2rem "Hind Siliguri", system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+  .btn.android { background: var(--green); color: #fff; box-shadow: 0 8px 18px rgb(24 121 78 / .3); }
+  .btn.web { background: var(--navy); color: #fff; }
+  .btn.ghost { background: #eef4f6; color: var(--navy); min-height: 52px; font-size: 1.05rem; }
+  .btn[disabled] { opacity: .55; cursor: default; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: .95rem; color: var(--ink2); }
+  .meta span::before { content: "• "; color: var(--green); }
+  .steps { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .steps li { display: flex; gap: 10px; align-items: flex-start; background: #f5f9fa; border-radius: 12px; padding: 8px 10px; }
+  .steps b { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; font-size: .9rem; }
+  .note { font-size: .92rem; background: #fff8e1; border: 1px solid #f0d27a; border-radius: 12px; padding: 8px 12px; color: #5c4500; margin-top: 12px; }
+  .feat { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+  .feat div { background: #f5f9fa; border-radius: 14px; padding: 10px; text-align: center; font-weight: 600; }
+  .feat i { display: block; font-style: normal; font-size: 1.8rem; }
+  .hidden { display: none !important; }
+  footer { text-align: center; color: var(--ink2); font-size: .9rem; padding: 0 16px 32px; }
+  footer a { color: var(--sea); }
+</style>
+</head>
+<body>
+<header class="hero">
+  <img class="logo" src="/icons/icon-512.png" alt="" width="104" height="104">
+  <h1>জেলে বার্তা</h1>
+  <p class="en">Jele Barta</p>
+  <p class="tag">সাগরের আবহাওয়া, ঢেউ আর বিপদে কাছের জেলেদের ফোনে সাইরেন — জেলে ভাইদের জন্য।</p>
+  <div class="pills"><span class="pill">🌊 ঢেউ</span><span class="pill">🌬️ বাতাস</span><span class="pill">🆘 SOS</span><span class="pill">🔊 বাংলায় শুনুন</span></div>
+</header>
+
+<main>
+  <section class="card" id="androidCard">
+    <h2><span class="ic">📱</span>অ্যান্ড্রয়েড অ্যাপ</h2>
+    <p>ফোনে অ্যাপটি বসিয়ে নিন। ফোন সাইলেন্ট থাকলেও বিপদের সাইরেন জোরে বাজবে, আর অ্যাপ বন্ধ থাকলেও কাছের SOS জানতে পারবেন।</p>
+    <a class="btn android" id="apkBtn" href="/downloads/jele-barta.apk" download>
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+      <span id="apkLabel">অ্যান্ড্রয়েডের জন্য ডাউনলোড</span>
+    </a>
+    <div class="meta" id="apkMeta"><span>অ্যান্ড্রয়েড ৮.০ বা নতুন</span><span>নিজে থেকেই হালনাগাদ হয়: খুললেই নতুন সংস্করণ দেখায়</span></div>
+    <ol class="steps">
+      <li><b>১</b><span>উপরের সবুজ বোতাম চাপুন, ফাইলটি নামবে।</span></li>
+      <li><b>২</b><span>নামা শেষ হলে ফাইলটি খুলুন। “অজানা উৎস থেকে ইনস্টল” জানতে চাইলে <strong>অনুমতি দিন</strong>।</span></li>
+      <li><b>৩</b><span>“ইনস্টল” চাপুন। তারপর জেলে বার্তা খুলে অবস্থান আর নোটিফিকেশনের অনুমতি দিন।</span></li>
+    </ol>
+  </section>
+
+  <section class="card" id="webCard">
+    <h2><span class="ic">🌐</span>ব্রাউজার থেকে ইনস্টল</h2>
+    <p>আইফোন বা যেকোনো ফোনে — কিছু না নামিয়েই হোম স্ক্রিনে অ্যাপের মতো বসিয়ে নিন।</p>
+    <button class="btn web" id="installBtn" type="button">📲 জেলে বার্তা ইনস্টল করুন</button>
+    <div class="note hidden" id="iosHelp">আইফোনে: নিচের <b>শেয়ার</b> বোতাম (□↑) চাপুন → <b>Add to Home Screen</b> → <b>Add</b>। তারপর হোম স্ক্রিন থেকে খুলুন।</div>
+    <div class="note hidden" id="menuHelp">ব্রাউজারের মেনু (⋮) চাপুন → <b>Install app</b> বা <b>Add to Home screen</b>।</div>
+    <div class="note hidden" id="installedHelp">✓ জেলে বার্তা এই ফোনে বসানো আছে। হোম স্ক্রিন থেকে খুলুন।</div>
+    <a class="btn ghost" href="/">ইনস্টল না করে এখনই খুলুন →</a>
+  </section>
+
+  <section class="card">
+    <h2><span class="ic">⭐</span>অ্যাপে যা আছে</h2>
+    <div class="feat">
+      <div><i>🌦️</i>এখনকার আবহাওয়া</div>
+      <div><i>🌊</i>ঢেউয়ের উচ্চতা</div>
+      <div><i>✅</i>সাগরে যাওয়া যাবে কি না</div>
+      <div><i>🆘</i>১০ কিমির মধ্যে SOS সাইরেন</div>
+      <div><i>🔊</i>বাংলায় পড়ে শোনায়</div>
+      <div><i>🎙️</i>প্রশ্ন করুন, উত্তর পান</div>
+    </div>
+    <p class="note" style="margin-top:14px">জেলে বার্তা সরকারি সতর্কবার্তা বা ৯৯৯ নয়। বিপদে ৯৯৯-এ ফোন করুন, আর রেডিওর সংকেত শুনুন।</p>
+  </section>
+</main>
+<footer>জেলে বার্তা · <a href="/">অ্যাপ খুলুন</a></footer>
+
+<script>
+(function () {
+  const bnNum = s => String(s).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+  const ua = navigator.userAgent, isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+  // Latest Android build: version, size and file come from /downloads/latest.json (written by the release script).
+  fetch('/downloads/latest.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(v => {
+    if (!v) {   // no Android file published yet: the browser install is the way to get the app
+      document.getElementById('androidCard').classList.add('hidden');
+      document.querySelector('#webCard h2').lastChild.textContent = 'অ্যাপটি ফোনে বসান';
+      document.querySelector('#webCard > p').textContent = 'অ্যান্ড্রয়েড বা আইফোন — কিছু না নামিয়েই হোম স্ক্রিনে অ্যাপের মতো বসিয়ে নিন। সাগরে থাকলে অ্যাপ খোলা রাখুন, যাতে কাছের SOS-এর সাইরেন বাজে।';
+      return;
+    }
+    document.getElementById('apkBtn').href = v.apkUrl || v.url;   // free plan: the APK is on GitHub
+    // Inside the Android app 1.2.0+: download and install the update in the app itself.
+    if (window.FisherNative && typeof FisherNative.installUpdate === 'function')
+      document.getElementById('apkBtn').addEventListener('click', e => { if (FisherNative.installUpdate()) e.preventDefault(); });
+    if (v.apkUrl) document.querySelector('#androidCard > p').textContent =   // free plan: no push to closed apps
+      'ফোনে অ্যাপটি বসিয়ে নিন। ফোন সাইলেন্ট থাকলেও বিপদের সাইরেন জোরে বাজবে, আর ক্যামেরায় মাছ চিনতে পারবেন। সাগরে থাকলে অ্যাপ খোলা রাখুন, যাতে কাছের SOS-এর সাইরেন বাজে।';
+    document.getElementById('apkLabel').textContent = 'অ্যান্ড্রয়েডের জন্য ডাউনলোড (v' + v.versionName + ')';
+    const mb = v.sizeBytes ? Math.max(1, Math.round(v.sizeBytes / 1048576)) + ' MB' : '';
+    document.getElementById('apkMeta').innerHTML = (mb ? '<span>' + bnNum(mb) + '</span>' : '') +
+      '<span>অ্যান্ড্রয়েড ' + bnNum(v.minAndroid || '8.0') + ' বা নতুন</span><span>নিজে থেকেই হালনাগাদ হয়: খুললেই নতুন সংস্করণ দেখায়</span>';
+  });
+  if (isIOS) document.querySelector('main').prepend(document.getElementById('webCard'));   // iPhone cannot use the APK
+
+  // Browser install (Android Chrome, Edge, Samsung Internet; iPhone shows the Share steps instead).
+  let promptEvent = null;
+  const btn = document.getElementById('installBtn');
+  const showHelp = id => ['iosHelp', 'menuHelp', 'installedHelp'].forEach(x => document.getElementById(x).classList.toggle('hidden', x !== id));
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptEvent = e; });
+  addEventListener('appinstalled', () => { showHelp('installedHelp'); btn.disabled = true; });
+  if (standalone) { showHelp('installedHelp'); btn.disabled = true; }
+  btn.addEventListener('click', async () => {
+    if (promptEvent) { promptEvent.prompt(); const r = await promptEvent.userChoice; promptEvent = null; if (r.outcome === 'accepted') showHelp('installedHelp'); return; }
+    showHelp(isIOS ? 'iosHelp' : 'menuHelp');
+  });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
