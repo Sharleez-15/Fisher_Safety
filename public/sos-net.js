@@ -208,7 +208,7 @@
     $('sirenNote').textContent = T(km(a.distanceKm) + ' km away, to the ' + dirWord(a.bearing) + ' · ' + ago(a.createdAt),
       km(a.distanceKm) + ' কিমি দূরে, ' + dirWord(a.bearing) + ' দিকে · ' + ago(a.createdAt));
     const kinds = (a.kinds || []).filter(k => KIND[k]).map(k => '<span class="kind">' + KIND[k][0] + ' ' + escapeHTML(kindText(k)) + '</span>').join('');
-    $('sirenInfo').innerHTML = '<div class="sos-arrow" style="--b:' + a.bearing + 'deg" aria-hidden="true"><span><svg viewBox="0 0 24 24" width="56" height="56"><path d="M12 2 20 21 12 16.5 4 21z" fill="#fff"/></svg></span><i>' + T('N', 'উ') + '</i></div>' +
+    $('sirenInfo').innerHTML = '<div class="sos-arrow" style="--b:' + a.bearing + 'deg" aria-hidden="true"><span><svg viewBox="0 0 24 24" width="56" height="56"><path d="M12 1.5 20 10.5h-5V22.5H9V10.5H4z" fill="#fff"/></svg></span><i>' + T('N', 'উ') + '</i></div>' +
       (kinds ? '<div class="kinds">' + kinds + '</div>' : '') + (a.note ? '<p class="note">“' + escapeHTML(a.note) + '”</p>' : '') +
       '<p class="hint">' + T('Arrow: hold the phone with its top facing north.', 'তীর: ফোনের মাথা উত্তর দিকে ধরে দেখুন।') + '</p>';
     $('sirenInfo').classList.remove('hidden');

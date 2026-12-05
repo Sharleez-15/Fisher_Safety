@@ -12,6 +12,15 @@
     "trailingSlash": false,
     "headers": [
       {
+        "source": "**/*.@(js|css)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
         "source": "/config.js",
         "headers": [
           {
