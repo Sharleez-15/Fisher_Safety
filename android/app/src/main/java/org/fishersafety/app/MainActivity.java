@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.webkit.GeolocationPermissions;
 import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -45,11 +46,15 @@ import androidx.core.content.ContextCompat;
 public final class MainActivity extends Activity {
     private static final int LOCATION_REQUEST = 44;
     private static final int NOTIFY_REQUEST = 45;
+    private static final int CAMERA_REQUEST = 46;
+    private static final int FILE_CHOOSER = 47;
     private static WeakReference<MainActivity> current = new WeakReference<>(null);
     private static volatile boolean resumed;
     private WebView webView;
     private String pendingOrigin;
     private GeolocationPermissions.Callback pendingGeoCallback;
+    private PermissionRequest pendingCamera;
+    private ValueCallback<Uri[]> pendingFiles;
     private final String origin = BuildConfig.FISHER_BASE_URL;
     private AlarmPlayer alarm;
     /** True only while the main frame shows our own HTTPS origin; the JS bridge ignores calls otherwise. */
@@ -132,9 +137,34 @@ public final class MainActivity extends Activity {
                       LOCATION_REQUEST);
                 }
             }
+            /** Camera only, only for our own page (the fish finder); Android asks the user first. Never the microphone. */
             @Override public void onPermissionRequest(PermissionRequest request) {
-                // Do not grant microphone/camera automatically. Add explicit UI and consent before enabling.
-                request.deny();
+                String[] wanted = request.getResources();
+                boolean cameraOnly = wanted.length == 1 && PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(wanted[0]);
+                if (!cameraOnly || !trustedPage || !sameHost(request.getOrigin())) { request.deny(); return; }
+                if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    request.grant(wanted);
+                } else {
+                    if (pendingCamera != null) pendingCamera.deny();
+                    pendingCamera = request;
+                    ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.CAMERA}, CAMERA_REQUEST);
+                }
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingCamera == request) pendingCamera = null;
+            }
+            /** Photo picker for the fish finder's Gallery button (and the camera fallback). */
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (!trustedPage) return false;
+                if (pendingFiles != null) pendingFiles.onReceiveValue(null);
+                pendingFiles = callback;
+                try {
+                    startActivityForResult(params.createIntent(), FILE_CHOOSER);
+                } catch (RuntimeException e) {
+                    pendingFiles = null;
+                    return false;
+                }
+                return true;
             }
         });
         current = new WeakReference<>(this);
@@ -297,6 +327,12 @@ public final class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
         if (code == NOTIFY_REQUEST) { startPush(); runPage("window.SOSNet&&SOSNet.renderAlerts()"); }
+        if (code == CAMERA_REQUEST && pendingCamera != null) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+                pendingCamera.grant(pendingCamera.getResources());
+            else pendingCamera.deny();
+            pendingCamera = null;
+        }
         if (code == LOCATION_REQUEST && pendingGeoCallback != null) {
             boolean allowed = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
                     == PackageManager.PERMISSION_GRANTED ||
@@ -305,6 +341,14 @@ public final class MainActivity extends Activity {
             pendingGeoCallback.invoke(pendingOrigin, allowed, false);
             pendingGeoCallback = null;
             pendingOrigin = null;
+        }
+    }
+
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code == FILE_CHOOSER && pendingFiles != null) {
+            pendingFiles.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+            pendingFiles = null;
         }
     }
 

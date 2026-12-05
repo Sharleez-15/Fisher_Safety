@@ -472,8 +472,42 @@
   #contactList li { @apply py-0.5 text-base text-ink; }
   #crew .primary, #crew .full { @apply mt-3; }
   #crew textarea { @apply mt-2.5; }
-  .camera-pick { @apply mb-3 flex cursor-pointer; }
-  #cameraPreview { @apply max-h-[260px] w-full rounded-2xl bg-surface-2 object-contain; }
+  .cam-lead { @apply mx-0.5 mb-3 text-base text-ink-2; }
+  .cam-stage { @apply relative mb-3 w-full overflow-hidden rounded-3xl bg-navy-950; aspect-ratio: 3 / 4; max-height: 58vh; box-shadow: var(--sh-2); }
+  .cam-stage video, #cameraPreview { @apply absolute inset-0 h-full w-full object-cover; }
+  #cameraPreview { @apply object-contain; }
+  .cam-guide { @apply pointer-events-none absolute rounded-3xl; inset: 14% 9%; border: 2.5px dashed #ffffffa6; box-shadow: 0 0 0 999px #03182033; }
+  .cam-stage.has-photo .cam-guide { @apply hidden; }
+  .cam-stage.has-photo { aspect-ratio: 4 / 3; max-height: 34vh; }
+  .cam-msg { @apply absolute inset-x-0 bottom-0 px-4 pt-8 pb-4 text-center text-base font-semibold text-white; background: linear-gradient(transparent, #031820e6); }
+  .cam-scan { @apply absolute inset-0 flex flex-col items-center justify-center gap-3 text-[1.15rem] text-white; background: #031820a6; }
+  .cam-scan::before { content: ""; @apply absolute inset-x-0 h-1; top: 0; background: linear-gradient(90deg, transparent, #5fd4ff, transparent); box-shadow: 0 0 18px #5fd4ff; animation: cam-sweep 1.6s ease-in-out infinite alternate; }
+  @keyframes cam-sweep { to { top: calc(100% - 4px); } }
+  .cam-spinner { @apply h-11 w-11 animate-spin rounded-full border-4 border-white/30 border-t-white; }
+  .cam-controls { @apply mb-3.5 grid items-center gap-3; grid-template-columns: 1fr auto 1fr; }
+  .cam-side { @apply flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl border-[1.5px] border-line-2 bg-surface px-2 py-2 text-sm font-bold text-ocean-2; }
+  .cam-side .i { @apply h-6 w-6; }
+  .cam-side:disabled { @apply opacity-40; }
+  .cam-shutter { @apply grid h-[84px] w-[84px] place-items-center rounded-full bg-white; border: 5px solid var(--ocean); box-shadow: var(--sh-2); }
+  .cam-shutter span { @apply block h-[62px] w-[62px] rounded-full; background: linear-gradient(#1586b0, #0e6c90); }
+  .cam-shutter:active { transform: scale(.94); }
+  .fish-card { scroll-margin: 84px 0 104px; }
+  .fish-card .fish-head { @apply flex items-start justify-between gap-3; }
+  .fish-name { @apply text-[1.9rem] font-bold leading-tight text-ink; }
+  .fish-sub { @apply mt-0.5 text-sm text-ink-3; }
+  .fish-speak { @apply grid h-13 w-13 flex-none place-items-center rounded-full border-[1.5px] border-line-2 bg-ocean-tint text-ocean-2; }
+  .fish-speak .i { @apply h-6 w-6; }
+  .fish-tags { @apply my-3 flex flex-wrap gap-2; }
+  .fish-tags:empty { @apply my-1.5; }
+  .fish-tag { @apply rounded-full border px-3 py-1 text-sm font-bold; }
+  .fish-tag.ok { @apply border-calm-line bg-calm-tint text-calm-ink; }
+  .fish-tag.warn { @apply border-caution-line bg-caution-tint text-caution-ink; }
+  .fish-tag.bad { @apply border-alert-line bg-alert-tint text-alert-ink; }
+  .fish-desc { @apply text-[1.08rem] leading-relaxed text-ink; }
+  .fish-warn { @apply my-3 rounded-2xl border border-alert-line bg-alert-tint p-3 font-bold text-alert-ink; }
+  #fishOther { @apply mt-2; }
+  #fishRetry { @apply mt-3 w-full; }
+  .fish-note { @apply mt-3 border-t border-line pt-2.5; }
 
   /* ---------- Settings ---------- */
   #settings > button.secondary { @apply mb-3; }

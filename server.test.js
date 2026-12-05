@@ -101,3 +101,23 @@ test('page mode and shared browser code: names stay private, JBGeo/JBWeather are
  assert.equal(typeof sandbox.JBWeather.createWeatherService,'function');
  assert.equal(sandbox.BASE32,undefined,'top-level names do not leak into the page');
 }));
+test('fish route: 503 without a key, a Bangla name with one, 400 for no photo',async()=>{
+ await withServer(async base=>{
+  const r=await fetch(base+'/api/fish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:'AAAA',mimeType:'image/jpeg'})});
+  assert.equal(r.status,503);
+ });
+ const gemini=async url=>String(url).includes('generativelanguage')
+  ?{ok:true,status:200,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({found:true,name_bn:'রূপচাঁদা',name_en:'Silver pomfret',confidence:'high',edible:'yes'})}]}}]})}
+  :offline();
+ await withServer(async base=>{
+  const send=body=>fetch(base+'/api/fish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const r=await send({image:Buffer.from('photo').toString('base64'),mimeType:'image/jpeg'});
+  assert.equal(r.status,200);
+  const j=await r.json();
+  assert.equal(j.name_bn,'রূপচাঁদা');
+  assert.equal(j.edible,'yes');
+  assert.equal((await send({})).status,400);
+  assert.equal((await (await fetch(base+'/api/health')).json()).fishConfigured,true);
+  assert.match(await (await fetch(base+'/lib/fish-service.js')).text(),/globalThis\.JBFish/);
+ },{geminiKey:'test-key',fetchImpl:gemini});
+});

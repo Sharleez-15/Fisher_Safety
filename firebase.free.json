@@ -96,5 +96,8 @@
     "providers": {
       "anonymous": true
     }
+  },
+  "ailogic": {
+    "templates": "prompts"
   }
 }

@@ -4,6 +4,7 @@ const express=require('express');
 const path=require('path');
 const {createWeatherService,keyConfigured}=require('./weather-service');
 const {createAssistant}=require('./assistant-service');
+const {createFishId}=require('./fish-service');
 const {createTts}=require('./tts-service');
 const {createSos}=require('./sos-service');
 const {createNotifier}=require('./push-service');
@@ -21,10 +22,11 @@ function rateLimit({max,windowMs,now=()=>Date.now(),message='Too many questions.
 }
 /** Wraps a Node module for a <script> tag: its top-level names stay private; it sets globalThis.JB… itself. */
 const wrapForBrowser=src=>'(function(){\n'+src+'\n})();\n';
-function createApp({apiKey=process.env.ACCUWEATHER_API_KEY,geminiKey=process.env.GEMINI_API_KEY,geminiModel=process.env.GEMINI_MODEL,ttsModel=process.env.GEMINI_TTS_MODEL,fetchImpl,aiLimit=12,ttsLimit=40,sosLimit=10,notifier,sos,trustProxy=process.env.TRUST_PROXY==='1'}={}){
+function createApp({apiKey=process.env.ACCUWEATHER_API_KEY,geminiKey=process.env.GEMINI_API_KEY,geminiModel=process.env.GEMINI_MODEL,ttsModel=process.env.GEMINI_TTS_MODEL,fetchImpl,aiLimit=12,ttsLimit=40,sosLimit=10,fishLimit=10,notifier,sos,trustProxy=process.env.TRUST_PROXY==='1'}={}){
   const app=express();
   const weather=createWeatherService({apiKey,...(fetchImpl?{fetchImpl}:{})});
   const assistant=createAssistant({apiKey:geminiKey,model:geminiModel,...(fetchImpl?{fetchImpl}:{})});
+  const fish=createFishId({apiKey:geminiKey,...(fetchImpl?{fetchImpl}:{})});
   const tts=createTts({apiKey:geminiKey,model:ttsModel,...(fetchImpl?{fetchImpl}:{})});
   notifier=notifier||createNotifier();
   sos=sos||createSos({notify:notifier.notify});
@@ -37,14 +39,14 @@ function createApp({apiKey=process.env.ACCUWEATHER_API_KEY,geminiKey=process.env
   // Mode for the page: this server answers /api/… itself. (The free Firebase build writes JB_MODE='free'.)
   app.get('/config.js',(_req,res)=>{res.type('application/javascript').set('Cache-Control','no-cache').send("window.JB_MODE='server';\n")});
   // Shared code the page needs in free mode, wrapped so its names stay out of the page's global scope.
-  const shared={'/lib/geo.js':'geo.js','/lib/weather-service.js':'weather-service.js'};
+  const shared={'/lib/geo.js':'geo.js','/lib/weather-service.js':'weather-service.js','/lib/fish-service.js':'fish-service.js'};
   app.get(Object.keys(shared),(req,res)=>{res.type('application/javascript').send(wrapForBrowser(require('fs').readFileSync(path.join(__dirname,shared[req.path]),'utf8')))});
   app.get('/sw.js',(_req,res)=>{res.set({'Cache-Control':'no-cache','Service-Worker-Allowed':'/'});res.sendFile(path.join(__dirname,'public','sw.js'))});
   app.use(express.static(path.join(__dirname,'public'),{setHeaders:(res,file)=>{if(/latest\.json$|\.webmanifest$/.test(file))res.set('Cache-Control','no-cache')}}));
   app.get('/api/health',(_req,res)=>res.json({
     ok:true,accuWeatherConfigured:keyConfigured(apiKey),liveSources:weather.sources(),
     aiConfigured:assistant.configured,aiProvider:assistant.configured?'Gemini':null,
-    aiStatus:assistant.status().state,aiModel:assistant.configured?assistant.status().model:null,aiCheckedAt:assistant.status().checkedAt,ttsConfigured:tts.configured,
+    aiStatus:assistant.status().state,aiModel:assistant.configured?assistant.status().model:null,aiCheckedAt:assistant.status().checkedAt,ttsConfigured:tts.configured,fishConfigured:fish.configured,
     emergencyDispatchEnabled:false,
     nearbySos:{radiusKm:sos.radiusKm,store:sos.store.kind,webPush:Boolean(notifier.webPushKey),androidPush:notifier.fcm}
   }));
@@ -118,6 +120,16 @@ function createApp({apiKey=process.env.ACCUWEATHER_API_KEY,geminiKey=process.env
       const status=[400,503].includes(error.status)?error.status:error.status===429?429:502;
       const messages={429:'The AI service is busy (quota reached). Offline guidance only.',502:'Live AI is unavailable right now. Offline guidance only.'};
       res.status(status).json({error:status===400||status===503?error.message:messages[status]});
+    }
+  });
+  // Fish identification from a photo (camera page). The photo goes to Gemini only; it is not stored.
+  app.post('/api/fish',rateLimit({max:fishLimit,windowMs:60*1000,message:'Too many photos. Please wait a minute.'}),express.json({limit:'6mb'}),async(req,res)=>{
+    res.set('Cache-Control','no-store');
+    try{res.json(await fish.identify(req.body||{}));}
+    catch(error){
+      if(![400,413,503].includes(error.status))console.error('Fish identification failed:',error.message);
+      const status=[400,413,429,503].includes(error.status)?error.status:502;
+      res.status(status).json({error:error.message});
     }
   });
   app.locals.assistant=assistant;

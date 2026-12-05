@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), lib = path.join(root, 'functions', 'lib');
 fs.rmSync(lib, { recursive: true, force: true }); fs.mkdirSync(lib, { recursive: true });
-for (const f of ['server.js', 'weather-service.js', 'assistant-service.js', 'tts-service.js', 'sos-service.js', 'geo.js', 'push-service.js', 'firestore-store.js'])
+for (const f of ['server.js', 'weather-service.js', 'assistant-service.js', 'fish-service.js', 'tts-service.js', 'sos-service.js', 'geo.js', 'push-service.js', 'firestore-store.js'])
   fs.copyFileSync(path.join(root, f), path.join(lib, f));
 // server.js serves the pages locally; on Firebase, Hosting serves them, so the function needs no public/ folder.
 const env = require('dotenv').parse(fs.existsSync(path.join(root, '.env')) ? fs.readFileSync(path.join(root, '.env')) : '');

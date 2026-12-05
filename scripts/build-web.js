@@ -11,7 +11,7 @@ fs.cpSync(path.join(root, 'public'), dist, { recursive: true });
 fs.copyFileSync(path.join(root, 'index.html'), path.join(dist, 'index.html'));
 fs.writeFileSync(path.join(dist, 'config.js'), `window.JB_MODE='${free ? 'free' : 'server'}';\n`);
 fs.mkdirSync(path.join(dist, 'lib'), { recursive: true });
-for (const f of ['geo.js', 'weather-service.js'])
+for (const f of ['geo.js', 'weather-service.js', 'fish-service.js'])
   fs.writeFileSync(path.join(dist, 'lib', f), wrapForBrowser(fs.readFileSync(path.join(root, f), 'utf8')));
 if (free) fs.rmSync(path.join(dist, 'downloads'), { recursive: true, force: true });
 const apk = path.join(dist, 'downloads', 'latest.json');

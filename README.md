@@ -54,6 +54,18 @@ Holding SOS for 3 seconds sounds the siren on this phone **and on every other à¦
 
 It is not a rescue service: anyone nearby can press SOS and the app cannot verify it. 999 is still the number to call.
 
+## Fish finder (camera page)
+
+The camera page names a caught fish from a photo, in Bangla, with a short description.
+
+* A live rear-camera view (`getUserMedia`), a shutter button, and a Gallery button. Phones without a live camera open the phone's own camera instead.
+* The photo is shrunk to about 1024 px (JPEG) and sent to `POST /api/fish`. **Gemini** returns: Bangla and English name, scientific name, other local names, how sure it is, a 2â€“3 sentence description, whether it is safe to eat, and a warning (poison, venomous spines, protected animals, jatka hilsa).
+* The answer is read aloud when voice is on. The page always notes that the AI can be wrong.
+* One prompt and one result format live in `fish-service.js`. Server mode calls the Gemini API with the server key (Flash-Lite first, Flash as a fallback; change with `GEMINI_VISION_MODELS`). On the free plan, the phone calls the same prompt as **Firebase AI Logic prompt templates** (`prompts/fish-id.prompt` uses Flash, `prompts/fish-id-lite.prompt` uses Flash-Lite). It asks both at once and uses Flash when it answers within 2.5 s of Flash-Lite.
+* Photos are not stored. The project allows **template calls only**, so the public web key cannot run any other prompt.
+* After changing the prompt in `fish-service.js`, run `node scripts/build-prompts.js`, then deploy `ailogic` (the test suite fails until the files match).
+* Android: the app asks for the camera permission only when the page asks for it, and only for its own site. It never asks for the microphone.
+
 ## Launch on Firebase
 
 The live site is Firebase Hosting (pages, icons, APK) plus one Cloud Function `api` (region asia-south1) running the same Express app with Firestore storage. Cloud Functions need the **Blaze** plan; its free monthly quota covers a small launch.
@@ -75,11 +87,14 @@ The project runs on the free **Spark** plan with `firebase.free.json`. There is 
 
 * weather and waves come straight from Open-Meteo;
 * SOS goes through Cloud Firestore in real time: phones sign in anonymously, and phones **with the app open** within 10 km sound the siren within about a second (`firestore.rules` lets a phone change only its own SOS);
+* the fish finder uses Gemini through Firebase AI Logic (free Gemini Developer API quota);
 * the AI assistant and the Gemini voice are off (offline answers and the phone's own voice);
 * no Android APK download (Spark does not host `.apk` files); `/get` offers the browser install instead.
 
 ```powershell
-.\scripts\firebase.ps1 deploy --only hosting:app,firestore,auth --config firebase.free.json
+.\scripts\firebase.ps1 deploy --only hosting:app,firestore,auth,ailogic --config firebase.free.json
 ```
+
+The AI Logic commands are still experimental in the Firebase CLI. Set `$env:FIREBASE_CLI_EXPERIMENTS='ailogic'` before deploying `ailogic` or running `firebase ailogic:...`.
 
 Moving to Blaze later brings back push alerts to closed phones, Gemini, the server voice and the APK download: deploy with the normal `firebase.json`.

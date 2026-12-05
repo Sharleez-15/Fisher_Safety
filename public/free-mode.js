@@ -4,13 +4,15 @@
  *   /api/weather   → Open-Meteo and Open-Meteo Marine, straight from the phone (weather-service.js)
  *   /api/sos…      → Cloud Firestore in real time: an SOS is a document; phones listen to the
  *                    geohash cells around them and sound the siren for SOS within 10 km
+ *   /api/fish      → Gemini through Firebase AI Logic prompt templates (prompts/fish-id*.prompt):
+ *                    the phone sends the photo, the fixed prompt runs on Google's side
  *   /api/assistant, /api/tts → not available (the app uses its offline answers and the phone's voice)
  * Phones sign in anonymously; firestore.rules lets a phone change only its own SOS.
  * Nothing here runs unless config.js sets JB_MODE = 'free'. */
 (function () {
   'use strict';
   if (window.JB_MODE !== 'free') return;
-  const SDK = 'https://www.gstatic.com/firebasejs/11.10.0/';
+  const SDK = 'https://www.gstatic.com/firebasejs/12.19.0/';
   const TTL = 30 * 60 * 1000, RADIUS = 10, RESUBSCRIBE_MS = 10 * 60 * 1000;
   const KINDS = ['food', 'water', 'pirates', 'engine', 'injured', 'lost', 'weather', 'other'];
   const realFetch = window.fetch.bind(window);
@@ -28,7 +30,7 @@
       const auth = authM.getAuth(app);
       await auth.authStateReady();
       const user = auth.currentUser || (await authM.signInAnonymously(auth)).user;
-      return { fs, db: fs.getFirestore(app), uid: user.uid };
+      return { app, fs, db: fs.getFirestore(app), uid: user.uid };
     })().catch(e => { fbPromise = null; throw e; });
     return fbPromise;
   }
@@ -102,8 +104,47 @@
     return json({ ok: true });
   }
 
+  // ---------- Fish identification: Gemini via Firebase AI Logic prompt templates ----------
+  // The project allows template calls only, so this page cannot be used to run any other prompt.
+  // Both templates are asked at once: Flash tells similar species apart best but is often overloaded,
+  // Flash-Lite answers in ~5 s. Flash's answer is used when it arrives within a moment of Flash-Lite's.
+  const F = window.JBFish, FLASH = 'fish-id', LITE = 'fish-id-lite', FLASH_GRACE_MS = 2500, FISH_TIMEOUT_MS = 25000;
+  let aiPromise = null, flashSkipUntil = 0;
+  function fishModel() {
+    if (!aiPromise) aiPromise = (async () => {
+      const [{ app }, ai] = await Promise.all([fb(), import(SDK + 'firebase-ai.js')]);
+      return ai.getTemplateGenerativeModel(ai.getAI(app, { backend: new ai.GoogleAIBackend() }));
+    })().catch(e => { aiPromise = null; throw e; });
+    return aiPromise;
+  }
+  async function fish(b) {
+    let img;
+    try { img = F.checkImage(b); } catch (e) { return json({ error: e.message }, e.status || 400); }
+    if (navigator.onLine === false) return json({ error: 'offline' }, 503);
+    let model;
+    try { model = await timeout(fishModel(), 15000); }
+    catch (e) { console.warn('Jele Barta fish:', e.code || e.message); return json({ error: 'The AI could not be reached. Check the internet and try again.' }, 502); }
+    const ask = id => timeout(model.generateContent(id, { mimeType: img.mimeType, imageData: img.image }), FISH_TIMEOUT_MS)
+      .then(r => ({ ...F.normalize(r.response.text()), model: id }))
+      .catch(e => { console.warn('Jele Barta fish:', id, e.code || '', e.message); if (id === FLASH) flashSkipUntil = Date.now() + 10 * 60 * 1000; throw e; });
+    const flash = Date.now() > flashSkipUntil ? ask(FLASH) : null;   // a Flash that just failed is left out for 10 minutes
+    if (flash) flash.catch(() => {});
+    const lite = ask(LITE);
+    let out = null, last = null;
+    try {
+      const l = await lite;
+      out = (flash && await Promise.race([flash, new Promise(r => setTimeout(r, FLASH_GRACE_MS, null))]).catch(() => null)) || l;
+    } catch (e) {
+      last = e;
+      if (flash) out = await flash.catch(e2 => { last = e2; return null; });
+    }
+    if (out) return json(out);
+    const busy = /429|quota|exhausted/i.test(String(last && (last.message || last.code)));
+    return json({ error: busy ? 'The AI is busy. Please try again in a minute.' : 'The AI could not answer. Please try again.' }, busy ? 429 : 502);
+  }
+
   const HEALTH = { ok: true, mode: 'free', accuWeatherConfigured: false, liveSources: { weather: 'Open-Meteo', marine: 'Open-Meteo Marine' },
-    aiConfigured: false, aiProvider: null, aiStatus: 'not_configured', aiModel: null, ttsConfigured: false, emergencyDispatchEnabled: false,
+    aiConfigured: false, aiProvider: null, aiStatus: 'not_configured', aiModel: null, ttsConfigured: false, fishConfigured: true, emergencyDispatchEnabled: false,
     nearbySos: { radiusKm: RADIUS, store: 'firestore', webPush: false, androidPush: false, openAppsOnly: true } };
 
   async function handle(url, init) {
@@ -118,6 +159,7 @@
         catch { return json({ error: 'Live weather is unavailable right now. Check the internet connection and try again.' }, 503); }
       }
       if (path === '/api/assistant' || path === '/api/tts') return json({ error: 'Live AI is not available in this version. Offline guidance only.' }, 503);
+      if (path === '/api/fish' && method === 'POST') return await fish(body());
       if (path === '/api/push/key') return json({ webPushKey: null });
       if (path === '/api/devices' && method === 'POST') { const b = body(); watchAt(Number(b.lat), Number(b.lon)).catch(() => {}); return json({ ok: true, push: false }); }
       if (path === '/api/sos' && method === 'POST') return await raise(body());
