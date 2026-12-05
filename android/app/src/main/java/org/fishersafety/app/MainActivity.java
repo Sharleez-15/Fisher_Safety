@@ -25,6 +25,16 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.app.AlertDialog;
+import android.os.Build;
+import java.io.InputStream;
+import java.lang.ref.WeakReference;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import org.json.JSONObject;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.messaging.FirebaseMessaging;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
@@ -34,6 +44,9 @@ import androidx.core.content.ContextCompat;
  */
 public final class MainActivity extends Activity {
     private static final int LOCATION_REQUEST = 44;
+    private static final int NOTIFY_REQUEST = 45;
+    private static WeakReference<MainActivity> current = new WeakReference<>(null);
+    private static volatile boolean resumed;
     private WebView webView;
     private String pendingOrigin;
     private GeolocationPermissions.Callback pendingGeoCallback;
@@ -84,6 +97,10 @@ public final class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if (sameHost(uri)) return false;
+                if ("tel".equalsIgnoreCase(uri.getScheme())) {
+                    try { startActivity(new Intent(Intent.ACTION_DIAL, uri)); } catch (RuntimeException ignored) { }
+                    return true;
+                }
                 if ("https".equalsIgnoreCase(uri.getScheme())) {
                     startActivity(new Intent(Intent.ACTION_VIEW, uri));
                 }
@@ -120,7 +137,99 @@ public final class MainActivity extends Activity {
                 request.deny();
             }
         });
-        webView.loadUrl(origin);
+        current = new WeakReference<>(this);
+        SosAlarmService.ensureChannel(this);
+        startPush();
+        webView.loadUrl(startUrl(getIntent()));
+        checkForUpdate();
+    }
+
+    /** Opens the page on an alert when started from the SOS notification. */
+    private String startUrl(Intent intent) {
+        String id = intent == null ? null : intent.getStringExtra("sosId");
+        if (id != null && id.matches("[A-Za-z0-9_-]{4,40}")) {
+            SosAlarmService.stop(this);
+            return origin + "?sos=" + id;
+        }
+        return origin;
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (webView != null && intent.getStringExtra("sosId") != null) webView.loadUrl(startUrl(intent));
+    }
+
+    @Override protected void onResume() { super.onResume(); resumed = true; }
+    @Override protected void onPause() { resumed = false; super.onPause(); }
+
+    // ---------- Nearby SOS push (Firebase Cloud Messaging) ----------
+    private boolean pushReady() { return !FirebaseApp.getApps(this).isEmpty(); }
+
+    private void startPush() {
+        if (!pushReady()) return;
+        FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token -> {
+            getSharedPreferences(SosMessagingService.PREFS, MODE_PRIVATE).edit().putString("fcm_token", token).apply();
+            onPushToken(token);
+        });
+        // Ask once for permission to show alerts (Android 13+); the SOS page has a button for later.
+        if (Build.VERSION.SDK_INT >= 33 && !notificationsAllowed()
+                && !getSharedPreferences(SosMessagingService.PREFS, MODE_PRIVATE).getBoolean("asked_notify", false)) {
+            getSharedPreferences(SosMessagingService.PREFS, MODE_PRIVATE).edit().putBoolean("asked_notify", true).apply();
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFY_REQUEST);
+        }
+    }
+
+    private boolean notificationsAllowed() {
+        return Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void runPage(String js) {
+        if (webView != null && trustedPage) runOnUiThread(() -> webView.evaluateJavascript(js, null));
+    }
+
+    /** A new push token: the page registers it with the server. */
+    static void onPushToken(String token) {
+        MainActivity a = current.get();
+        if (a != null) a.runPage("window.SOSNet&&SOSNet.onNativeToken()");
+    }
+
+    /** An alert arrived while the app is on screen: the page shows it and sounds the siren. */
+    static boolean deliverAlert(String json) {
+        MainActivity a = current.get();
+        if (a == null || !resumed || a.webView == null || !a.trustedPage) return false;
+        a.runPage("window.SOSNet&&SOSNet.onNativeAlert(" + JSONObject.quote(json) + ")");
+        return true;
+    }
+
+    // ---------- Update check: offer the newer APK from the website ----------
+    private void checkForUpdate() {
+        new Thread(() -> {
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL(origin + "downloads/latest.json").openConnection();
+                c.setConnectTimeout(8000); c.setReadTimeout(8000); c.setUseCaches(false);
+                if (c.getResponseCode() != 200) return;
+                byte[] buf = new byte[16384]; int n, total = 0;
+                InputStream in = c.getInputStream();
+                while ((n = in.read(buf, total, buf.length - total)) > 0 && total < buf.length) total += n;
+                JSONObject v = new JSONObject(new String(buf, 0, total, StandardCharsets.UTF_8));
+                int code = v.optInt("versionCode", 0);
+                String name = v.optString("versionName", "");
+                Uri apk = Uri.parse(origin).buildUpon().encodedPath(v.optString("url", "/get")).build();
+                if (code > BuildConfig.VERSION_CODE && sameHost(apk)) runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    new AlertDialog.Builder(this)
+                            .setTitle(R.string.update_title)
+                            .setMessage(getString(R.string.update_body, name))
+                            .setPositiveButton(R.string.update_now, (d, w) -> startActivity(new Intent(Intent.ACTION_VIEW, apk)))
+                            .setNegativeButton(R.string.update_later, null)
+                            .show();
+                });
+            } catch (Exception ignored) {
+                // No internet: check again next launch.
+            } finally { if (c != null) c.disconnect(); }
+        }).start();
     }
 
     /**
@@ -136,8 +245,24 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public void stopAlarm() {
             if (alarm != null) alarm.stop();
+            SosAlarmService.stop(MainActivity.this);
             runOnUiThread(() -> getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
         }
+        /** Firebase push token for nearby SOS alerts, or "" when push is not set up. */
+        @JavascriptInterface public String pushToken() {
+            if (!trustedPage) return "";
+            return getSharedPreferences(SosMessagingService.PREFS, MODE_PRIVATE).getString("fcm_token", "");
+        }
+        @JavascriptInterface public boolean notificationsAllowed() { return MainActivity.this.notificationsAllowed(); }
+        @JavascriptInterface public void requestNotifications() {
+            if (!trustedPage) return;
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && !MainActivity.this.notificationsAllowed())
+                    ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFY_REQUEST);
+                else startPush();
+            });
+        }
+        @JavascriptInterface public String appVersion() { return BuildConfig.VERSION_NAME; }
     }
 
     private void showMessage(String message) {
@@ -155,10 +280,10 @@ public final class MainActivity extends Activity {
             layout.setOrientation(LinearLayout.VERTICAL);
             layout.setPadding(32, 72, 32, 32);
             TextView message = new TextView(this);
-            message.setText(getString(R.string.app_name) + " could not reach the server.\nLive weather is unavailable. Do not rely on saved conditions to make sea-safety decisions.");
+            message.setText(R.string.offline_message);
             message.setTextSize(18);
             Button retry = new Button(this);
-            retry.setText("Retry connection");
+            retry.setText(R.string.retry);
             retry.setOnClickListener(v -> {
                 setContentView(webView);
                 webView.loadUrl(origin);
@@ -171,6 +296,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
+        if (code == NOTIFY_REQUEST) { startPush(); runPage("window.SOSNet&&SOSNet.renderAlerts()"); }
         if (code == LOCATION_REQUEST && pendingGeoCallback != null) {
             boolean allowed = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
                     == PackageManager.PERMISSION_GRANTED ||

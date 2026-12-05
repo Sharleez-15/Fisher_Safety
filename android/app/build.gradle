@@ -2,24 +2,52 @@ plugins {
     id 'com.android.application'
 }
 
-def fisherUrl = providers.gradleProperty('fisherBaseUrl')
-    .orElse('https://example.invalid/')
-    .get()
+def prop = { String name, String fallback -> providers.gradleProperty(name).orElse(fallback).get() }
+def fisherUrl = prop('fisherBaseUrl', 'https://example.invalid/')
 if (!fisherUrl.startsWith('https://')) {
     throw new GradleException('fisherBaseUrl must use HTTPS; do not point the Android app at a cleartext URL.')
 }
+if (!fisherUrl.endsWith('/')) fisherUrl += '/'
+def q = { String s -> '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"' }
+
+// Release signing: a properties file kept OUTSIDE git (storeFile, storePassword, keyAlias, keyPassword).
+def signingFile = prop('jbSigning', '')
+def signing = new Properties()
+if (signingFile && file(signingFile).exists()) file(signingFile).withInputStream { signing.load(it) }
 
 android {
     namespace 'org.fishersafety.app'
     compileSdk 35
+    buildToolsVersion '36.0.0'
 
     defaultConfig {
         applicationId 'org.fishersafety.app'
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName '0.1.0'
-        buildConfigField 'String', 'FISHER_BASE_URL', '"' + fisherUrl.replace('\\','\\\\').replace('"','\\"') + '"'
+        versionCode Integer.parseInt(prop('jbVersionCode', '2'))
+        versionName prop('jbVersionName', '1.0.0')
+        buildConfigField 'String', 'FISHER_BASE_URL', q(fisherUrl)
+        // Firebase Cloud Messaging (nearby SOS when the app is closed). Same values the google-services plugin writes.
+        resValue 'string', 'google_app_id', prop('firebaseAppId', '')
+        resValue 'string', 'google_api_key', prop('firebaseApiKey', '')
+        resValue 'string', 'gcm_defaultSenderId', prop('firebaseSenderId', '')
+        resValue 'string', 'project_id', prop('firebaseProjectId', '')
+    }
+    signingConfigs {
+        release {
+            if (signing.getProperty('storeFile')) {
+                storeFile file(signing.getProperty('storeFile'))
+                storePassword signing.getProperty('storePassword')
+                keyAlias signing.getProperty('keyAlias')
+                keyPassword signing.getProperty('keyPassword')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (signing.getProperty('storeFile')) signingConfig signingConfigs.release
+        }
     }
     buildFeatures { buildConfig true }
     compileOptions {
@@ -30,4 +58,6 @@ android {
 
 dependencies {
     implementation 'androidx.core:core:1.13.1'
+    implementation platform('com.google.firebase:firebase-bom:35.2.0')
+    implementation 'com.google.firebase:firebase-messaging'
 }

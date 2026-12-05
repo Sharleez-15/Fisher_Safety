@@ -67,3 +67,25 @@ test('voice route: 503 without a key, WAV audio with one',async()=>{
   assert.equal(buf.toString('ascii',0,4),'RIFF');
  },{geminiKey:'gem-test',fetchImpl:gemini});
 });
+test('nearby SOS over HTTP: register, raise, see it nearby, cancel',()=>withServer(async base=>{
+ const json=(p,b)=>fetch(base+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+ const me='phone-me-1234567890',other='phone-other-12345678';
+ assert.equal((await json('/api/devices',{deviceId:other,lat:21.83,lon:90.13})).status,200);
+ const r=await json('/api/sos',{deviceId:me,lat:21.8167,lon:90.1203,kinds:['lost']});
+ assert.equal(r.status,200);
+ const sent=await r.json();
+ assert.equal(sent.nearby,1);assert.equal(sent.radiusKm,10);
+ const near=await (await fetch(base+'/api/sos/near?lat=21.83&lon=90.13&device='+other)).json();
+ assert.equal(near.alerts.length,1);assert.deepEqual(near.alerts[0].kinds,['lost']);
+ assert.ok(near.alerts[0].distanceKm<2);assert.equal(near.mine,null);
+ const own=await (await fetch(base+'/api/sos/near?lat=21.8167&lon=90.1203&device='+me)).json();
+ assert.equal(own.alerts.length,0);assert.equal(own.mine.id,sent.id);
+ assert.equal((await json('/api/sos/cancel',{deviceId:other,id:sent.id})).status,404);
+ assert.equal((await json('/api/sos/cancel',{deviceId:me,id:sent.id})).status,200);
+ assert.equal((await (await fetch(base+'/api/sos/near?lat=21.83&lon=90.13')).json()).alerts.length,0);
+ assert.equal((await json('/api/sos',{deviceId:me,lat:'x',lon:1})).status,400);
+ assert.equal((await fetch(base+'/api/sos/near')).status,400);
+ const health=await (await fetch(base+'/api/health')).json();
+ assert.equal(health.nearbySos.radiusKm,10);
+ assert.equal(health.emergencyDispatchEnabled,false);
+}));

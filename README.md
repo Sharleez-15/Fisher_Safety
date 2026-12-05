@@ -2,7 +2,7 @@
 
 Bangla-first visual weather and safety companion for Bangladeshi fishermen.
 
-**NOT FOR MARITIME SAFETY DECISIONS.** This is a prototype, not a certified weather-warning, navigation or emergency-dispatch service. A direction arrow shows bearing, not a safe marine route. The SOS button sounds a loud local siren but sends no message to anyone. AI answers can be wrong.
+**NOT FOR MARITIME SAFETY DECISIONS.** This is a prototype, not a certified weather-warning, navigation or emergency-dispatch service. A direction arrow shows bearing, not a safe marine route. The SOS button sounds a loud siren on the phone and on other Jele Barta phones within 10 km; it does not call 999 or any rescue service. AI answers can be wrong.
 
 ## Live data sources
 | Data | Source | Key needed |
@@ -40,3 +40,31 @@ Read [PLAN.md](PLAN.md), [HANDOVER.md](HANDOVER.md) and [DEVELOPMENT_UPDATE.md](
 ## Weather API and Android app
 - [AccuWeather setup walkthrough](WEATHER_API_SETUP.md) — acquire a key, configure `.env`, validate live responses, troubleshoot errors, and deploy with HTTPS.
 - [Android Studio project](android/README.md) — native Android WebView client source, build instructions and security limitations. The Android client needs a hosted HTTPS backend URL and **never stores the provider key**. A compiled APK is not included.
+
+## Nearby SOS (10 km)
+
+Holding SOS for 3 seconds sounds the siren on this phone **and on every other জেলে বার্তা phone within 10 km**.
+
+* Phones report their last location to `POST /api/devices` (with a push address when alerts are turned on).
+* `POST /api/sos` stores the alert for 30 minutes and pushes it to phones in the sender's geohash cell and the 8 around it, keeping only those within 10 km (`sos-service.js`, `geo.js`).
+* Phones with the app open also check `GET /api/sos/near` every 15 s, so the alarm reaches them even without push.
+* Closed apps are woken by **Web Push** (browsers and the installed web app; VAPID keys in `.env`) and **Firebase Cloud Messaging** (Android app: `SosMessagingService` starts `SosAlarmService`, which plays the siren on the alarm stream).
+* The receiving phone shows distance, direction, the danger type, a map link and a 999 button. The sender ends it with "আমি নিরাপদ" (`POST /api/sos/cancel`).
+* Device ids are random secrets on the phone and are never sent to other phones. Locally the data is in memory; on Firebase it is in Firestore, which phones cannot read directly (`firestore.rules`).
+
+It is not a rescue service: anyone nearby can press SOS and the app cannot verify it. 999 is still the number to call.
+
+## Launch on Firebase
+
+The live site is Firebase Hosting (pages, icons, APK) plus one Cloud Function `api` (region asia-south1) running the same Express app with Firestore storage. Cloud Functions need the **Blaze** plan; its free monthly quota covers a small launch.
+
+```powershell
+.\scripts\firebase.ps1 login
+.\scripts\release-android.ps1 -BaseUrl https://<site>.web.app/ -VersionCode 2 -VersionName 1.0.0
+.\scripts\firebase.ps1 deploy
+```
+
+* Secrets live in Secret Manager: `GEMINI_API_KEY` and `VAPID_PRIVATE_KEY` (`firebase functions:secrets:set ...`). Other settings are copied from `.env` into `functions/.env` by `scripts/build-functions.js`.
+* `scripts/build-web.js` builds `dist/` for Hosting. `/get` is the download page; `/downloads/latest.json` tells the page and the Android app about the newest APK, and the app offers the update when it opens.
+* The Android signing key is created in `D:\New AI bot\jele-barta-keys` on the first release. **Back up that folder**: every update must be signed with the same key.
+* To release an update: raise `-VersionCode`, run the release script, then deploy.

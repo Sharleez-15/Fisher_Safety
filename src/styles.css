@@ -411,6 +411,29 @@
     box-shadow: 0 0 0 6px rgb(255 255 255 / .3), 0 16px 40px rgb(0 0 0 / .4);
   }
   .siren-stop:active { transform: scale(.97); }
+  /* Nearby SOS: distance, direction and actions on the siren screen */
+  .siren-info { @apply flex w-full flex-col items-center gap-3; }
+  .sos-arrow { @apply relative grid size-24 place-items-center rounded-full border-4 border-white/70 bg-white/10; }
+  .sos-arrow span { @apply block leading-none; transform: rotate(var(--b)); }
+  .sos-arrow svg { @apply block; }
+  .sos-arrow i { @apply absolute -top-3 rounded-full bg-white px-2 text-[.8rem] font-extrabold not-italic text-[#a10d10]; }
+  .siren-info .kinds { @apply flex flex-wrap justify-center gap-2; }
+  .siren-info .kind { @apply rounded-full bg-white/20 px-3 py-1 text-[1rem] font-bold text-white; }
+  .siren-info .note { @apply m-0 text-[1.05rem] font-semibold text-white; }
+  .siren-info .hint { @apply m-0 text-[.85rem] text-white/80; }
+  .siren-actions { @apply grid w-full grid-cols-2 gap-3; }
+  .siren-actions:has(> :only-child) { @apply grid-cols-1; }
+  .siren-act { @apply flex min-h-16 items-center justify-center rounded-2xl border-2 border-white/80 bg-white/10 text-[1.2rem] font-extrabold text-white no-underline; }
+  .siren-act.call { @apply border-white bg-white text-[#a10d10]; }
+  .sos-live { @apply mt-3 flex flex-col gap-2 rounded-2xl border-2 border-[#e0262d] bg-[#fff1f1] p-3 text-left text-[#7a0a0d] dark:bg-[#3a0d10] dark:text-[#ffd9d9]; }
+  .sos-live b { @apply text-[1.1rem]; }
+  .sos-live .safe-btn { @apply mt-1 min-h-14 bg-[#18794e] text-[1.15rem]; }
+  .alerts-card { @apply mt-3; }
+  .alerts-row { @apply mb-3 flex items-start gap-3; }
+  .alerts-bell { @apply grid size-12 shrink-0 place-items-center rounded-full bg-[#fff4d6] text-[1.6rem]; }
+  .alerts-row p { @apply m-0 mt-1; }
+  .alerts-nudge { @apply mt-3 flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-[#d9a400] bg-[#fff8e1] px-4 py-3 text-left text-[1.05rem] font-bold text-[#5c4500] dark:bg-[#2e2600] dark:text-[#ffe58a]; }
+  .alerts-nudge span:first-child { @apply text-[1.6rem]; }
 
   /* ---------- Direction ---------- */
   .compass {

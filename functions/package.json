@@ -1,0 +1,14 @@
+{
+  "name": "jele-barta-functions",
+  "private": true,
+  "description": "Jele Barta API (weather, Gemini assistant and voice, nearby SOS) as a Firebase Cloud Function",
+  "main": "index.js",
+  "engines": { "node": "22" },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.1.0",
+    "web-push": "^3.6.7"
+  }
+}
