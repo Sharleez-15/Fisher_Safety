@@ -28,6 +28,18 @@ import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.app.AlertDialog;
 import android.os.Build;
+import android.app.DownloadManager;
+import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
+import android.content.IntentFilter;
+import android.content.pm.PackageInfo;
+import android.database.Cursor;
+import android.os.Environment;
+import android.provider.Settings;
+import android.widget.Toast;
+import androidx.core.content.FileProvider;
+import androidx.core.content.pm.PackageInfoCompat;
+import java.io.File;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
@@ -55,6 +67,11 @@ public final class MainActivity extends Activity {
     private GeolocationPermissions.Callback pendingGeoCallback;
     private PermissionRequest pendingCamera;
     private ValueCallback<Uri[]> pendingFiles;
+    // In-app update: the APK is downloaded by Android's DownloadManager, then handed to the system installer.
+    private static final String UPDATE_FILE = "jele-barta-update.apk";
+    private long updateDownload = -1;
+    private boolean waitingForInstallPermission;
+    private BroadcastReceiver updateReceiver;
     private final String origin = BuildConfig.FISHER_BASE_URL;
     private AlarmPlayer alarm;
     /** True only while the main frame shows our own HTTPS origin; the JS bridge ignores calls otherwise. */
@@ -171,7 +188,13 @@ public final class MainActivity extends Activity {
         SosAlarmService.ensureChannel(this);
         startPush();
         webView.loadUrl(startUrl(getIntent()));
-        checkForUpdate();
+        updateReceiver = new BroadcastReceiver() {
+            @Override public void onReceive(Context context, Intent intent) {
+                if (intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -2) == updateDownload) onUpdateDownloaded();
+            }
+        };
+        ContextCompat.registerReceiver(this, updateReceiver, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), ContextCompat.RECEIVER_EXPORTED);
+        checkForUpdate(false);
     }
 
     /** Opens the page on an alert when started from the SOS notification. */
@@ -190,7 +213,15 @@ public final class MainActivity extends Activity {
         if (webView != null && intent.getStringExtra("sosId") != null) webView.loadUrl(startUrl(intent));
     }
 
-    @Override protected void onResume() { super.onResume(); resumed = true; }
+    @Override protected void onResume() {
+        super.onResume();
+        resumed = true;
+        // Back from "Allow from this source": install the update that is waiting.
+        if (waitingForInstallPermission && getPackageManager().canRequestPackageInstalls()) {
+            waitingForInstallPermission = false;
+            installUpdate();
+        }
+    }
     @Override protected void onPause() { resumed = false; super.onPause(); }
 
     // ---------- Nearby SOS push (Firebase Cloud Messaging) ----------
@@ -232,8 +263,16 @@ public final class MainActivity extends Activity {
         return true;
     }
 
-    // ---------- Update check: offer the newer APK from the website ----------
-    private void checkForUpdate() {
+    // ---------- Update check: download the newer APK and open Android's installer ----------
+    /** Our own site, or the GitHub branch that holds the APK on the free Firebase plan. */
+    private boolean allowedApk(Uri uri) {
+        if (uri == null || !"https".equalsIgnoreCase(uri.getScheme()) || uri.getUserInfo() != null || uri.getHost() == null) return false;
+        String host = uri.getHost();
+        return sameHost(uri) || "github.com".equalsIgnoreCase(host) || "raw.githubusercontent.com".equalsIgnoreCase(host);
+    }
+
+    /** Reads downloads/latest.json. On start it asks first; when the page asks (userAsked) it downloads at once. */
+    private void checkForUpdate(boolean userAsked) {
         new Thread(() -> {
             HttpURLConnection c = null;
             try {
@@ -246,13 +285,25 @@ public final class MainActivity extends Activity {
                 JSONObject v = new JSONObject(new String(buf, 0, total, StandardCharsets.UTF_8));
                 int code = v.optInt("versionCode", 0);
                 String name = v.optString("versionName", "");
-                Uri apk = Uri.parse(origin).buildUpon().encodedPath(v.optString("url", "/get")).build();
-                if (code > BuildConfig.VERSION_CODE && sameHost(apk)) runOnUiThread(() -> {
+                Uri page = Uri.parse(origin).buildUpon().encodedPath(v.optString("url", "/get")).build();
+                String apkUrl = v.optString("apkUrl", "");
+                Uri apk = Uri.parse(apkUrl.isEmpty() ? page.toString() : apkUrl);
+                boolean direct = !apkUrl.isEmpty() && allowedApk(apk) || apkUrl.isEmpty() && page.getPath() != null && page.getPath().endsWith(".apk") && sameHost(page);
+                runOnUiThread(() -> {
                     if (isFinishing()) return;
+                    if (code <= BuildConfig.VERSION_CODE) {
+                        if (userAsked) Toast.makeText(this, R.string.update_latest, Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    Runnable go = () -> {
+                        if (direct) downloadUpdate(apk, name);
+                        else if (sameHost(page)) startActivity(new Intent(Intent.ACTION_VIEW, page));
+                    };
+                    if (userAsked) { go.run(); return; }
                     new AlertDialog.Builder(this)
                             .setTitle(R.string.update_title)
                             .setMessage(getString(R.string.update_body, name))
-                            .setPositiveButton(R.string.update_now, (d, w) -> startActivity(new Intent(Intent.ACTION_VIEW, apk)))
+                            .setPositiveButton(R.string.update_now, (d, w) -> go.run())
                             .setNegativeButton(R.string.update_later, null)
                             .show();
                 });
@@ -260,6 +311,76 @@ public final class MainActivity extends Activity {
                 // No internet: check again next launch.
             } finally { if (c != null) c.disconnect(); }
         }).start();
+    }
+
+    private File updateFile() {
+        File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+        return dir == null ? null : new File(dir, UPDATE_FILE);
+    }
+
+    private void downloadUpdate(Uri apk, String version) {
+        if (updateDownload != -1) { Toast.makeText(this, R.string.update_downloading, Toast.LENGTH_LONG).show(); return; }
+        File file = updateFile();
+        if (file == null) { updateFailed(); return; }
+        if (file.exists() && !file.delete()) { updateFailed(); return; }
+        try {
+            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            DownloadManager.Request r = new DownloadManager.Request(apk)
+                    .setTitle(getString(R.string.app_name) + " " + version)
+                    .setDescription(getString(R.string.update_downloading))
+                    .setMimeType("application/vnd.android.package-archive")
+                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+                    .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, UPDATE_FILE);
+            updateDownload = dm.enqueue(r);
+            Toast.makeText(this, R.string.update_downloading, Toast.LENGTH_LONG).show();
+        } catch (RuntimeException e) { updateDownload = -1; updateFailed(); }
+    }
+
+    private void onUpdateDownloaded() {
+        long id = updateDownload;
+        updateDownload = -1;
+        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+        boolean ok = false;
+        try (Cursor q = dm.query(new DownloadManager.Query().setFilterById(id))) {
+            ok = q != null && q.moveToFirst()
+                    && q.getInt(q.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) == DownloadManager.STATUS_SUCCESSFUL;
+        } catch (RuntimeException ignored) { }
+        if (ok) installUpdate(); else updateFailed();
+    }
+
+    /** Only a newer build of this same app goes to the installer; Android also checks it carries our signature. */
+    private void installUpdate() {
+        File file = updateFile();
+        PackageInfo info = file != null && file.exists() ? getPackageManager().getPackageArchiveInfo(file.getPath(), 0) : null;
+        if (info == null || !getPackageName().equals(info.packageName) || PackageInfoCompat.getLongVersionCode(info) <= BuildConfig.VERSION_CODE) {
+            updateFailed();
+            return;
+        }
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.update_title)
+                    .setMessage(R.string.update_allow)
+                    .setPositiveButton(R.string.update_open_settings, (d, w) -> {
+                        waitingForInstallPermission = true;
+                        try {
+                            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+                        } catch (ActivityNotFoundException e) { waitingForInstallPermission = false; updateFailed(); }
+                    })
+                    .setNegativeButton(R.string.update_later, null)
+                    .show();
+            return;
+        }
+        Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".files", file);
+        Intent install = new Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { startActivity(install); } catch (ActivityNotFoundException e) { updateFailed(); }
+    }
+
+    /** Could not update inside the app: open the download page instead. */
+    private void updateFailed() {
+        Toast.makeText(this, R.string.update_failed, Toast.LENGTH_LONG).show();
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(origin + "get"))); } catch (RuntimeException ignored) { }
     }
 
     /**
@@ -293,6 +414,12 @@ public final class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public String appVersion() { return BuildConfig.VERSION_NAME; }
+        /** The download page's button: fetch and install the newest version inside the app. */
+        @JavascriptInterface public boolean installUpdate() {
+            if (!trustedPage) return false;
+            runOnUiThread(() -> checkForUpdate(true));
+            return true;
+        }
     }
 
     private void showMessage(String message) {
@@ -358,6 +485,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (updateReceiver != null) { try { unregisterReceiver(updateReceiver); } catch (RuntimeException ignored) { } }
         if (alarm != null) alarm.stop();
         if (webView != null) {
             webView.stopLoading();

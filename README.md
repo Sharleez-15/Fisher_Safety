@@ -97,6 +97,13 @@ To release an Android update on the free plan:
 2. Add `public\downloads\jele-barta-<x.y.z>.apk`, `README.md` and `latest.json` to the `app-releases` branch, then push it.
 3. Deploy hosting with `firebase.free.json`. Installed apps then offer the update the next time they open.
 
+How phones get updates:
+
+* **Website and home-screen web app:** automatic the next time they open online (network-first service worker, no-cache headers).
+* **Android app 1.2.0 and newer:** when it opens, the app sees the new `latest.json`, asks once, downloads the APK itself (Android's DownloadManager), and opens Android's installer. The first time, Android asks the user to allow installs from জেলে বার্তা. The app only installs a newer build of itself, and Android checks that it carries the same signature.
+* **Android app 1.0.0 / 1.1.0:** the update prompt opens `/get` in the browser, where the user downloads and installs once. On the camera page, 1.0.0 shows an "update the app" button, because that version cannot use the camera.
+* Fully silent updates need the Google Play Store. A Play build must drop `REQUEST_INSTALL_PACKAGES` and the in-app updater, since Play does not allow them for this kind of app.
+
 ```powershell
 .\scripts\firebase.ps1 deploy --only hosting:app,firestore,auth,ailogic --config firebase.free.json
 ```

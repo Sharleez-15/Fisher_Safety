@@ -480,6 +480,7 @@
   .cam-stage.has-photo .cam-guide { @apply hidden; }
   .cam-stage.has-photo { aspect-ratio: 4 / 3; max-height: 34vh; }
   .cam-msg { @apply absolute inset-x-0 bottom-0 px-4 pt-8 pb-4 text-center text-base font-semibold text-white; background: linear-gradient(transparent, #031820e6); }
+  .cam-update { @apply absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white px-5 py-3.5 text-[1.1rem] font-bold text-ocean-2; box-shadow: var(--sh-2); }
   .cam-scan { @apply absolute inset-0 flex flex-col items-center justify-center gap-3 text-[1.15rem] text-white; background: #031820a6; }
   .cam-scan::before { content: ""; @apply absolute inset-x-0 h-1; top: 0; background: linear-gradient(90deg, transparent, #5fd4ff, transparent); box-shadow: 0 0 18px #5fd4ff; animation: cam-sweep 1.6s ease-in-out infinite alternate; }
   @keyframes cam-sweep { to { top: calc(100% - 4px); } }

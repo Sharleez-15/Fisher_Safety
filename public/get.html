@@ -116,6 +116,9 @@
       return;
     }
     document.getElementById('apkBtn').href = v.apkUrl || v.url;   // free plan: the APK is on GitHub
+    // Inside the Android app 1.2.0+: download and install the update in the app itself.
+    if (window.FisherNative && typeof FisherNative.installUpdate === 'function')
+      document.getElementById('apkBtn').addEventListener('click', e => { if (FisherNative.installUpdate()) e.preventDefault(); });
     if (v.apkUrl) document.querySelector('#androidCard > p').textContent =   // free plan: no push to closed apps
       'ফোনে অ্যাপটি বসিয়ে নিন। ফোন সাইলেন্ট থাকলেও বিপদের সাইরেন জোরে বাজবে, আর ক্যামেরায় মাছ চিনতে পারবেন। সাগরে থাকলে অ্যাপ খোলা রাখুন, যাতে কাছের SOS-এর সাইরেন বাজে।';
     document.getElementById('apkLabel').textContent = 'অ্যান্ড্রয়েডের জন্য ডাউনলোড (v' + v.versionName + ')';
