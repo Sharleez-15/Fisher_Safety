@@ -7,7 +7,7 @@
  */
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/';
 const DEFAULT_MODEL = 'gemini-3.8-flash-tts';
-const DEFAULT_FALLBACKS = ['gemini-3.8-flash-lite-tts'];
+const DEFAULT_FALLBACKS = ['gemini-3.8-flash-lite-tts', 'gemini-3.1-flash-tts-preview'];
 const MAX_TEXT = 600;
 const RETRY_STATUS = new Set([429, 500, 502, 503, 504]);
 const keyConfigured = key => Boolean(key && !/PASTE_YOUR_|YOUR_GEMINI/i.test(key));

@@ -54,5 +54,5 @@ test('no key, empty or long text, rejected key and no audio fail clearly',async(
   await assert.rejects(tts.say('x'.repeat(601)),{status:400});
   await assert.rejects(createTts({apiKey:'k',fetchImpl:queue(bad(401)).fetchImpl,...fast}).say('x'),/rejected the API key/);
   const silent={ok:true,status:200,json:async()=>({candidates:[{content:{parts:[{text:'no audio'}]}}]})};
-  await assert.rejects(createTts({apiKey:'k',fetchImpl:queue(silent,silent).fetchImpl,...fast}).say('x'),/no audio/);
+  await assert.rejects(createTts({apiKey:'k',fetchImpl:queue(silent,silent,silent).fetchImpl,...fast}).say('x'),/no audio/);
 });

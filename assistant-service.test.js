@@ -64,20 +64,32 @@ const fast={sleep:async()=>{}};
 const bad=status=>({ok:false,status,json:async()=>({})});
 /** Replies from a queue, one per call; records which model each call used. */
 function queue(...replies){const models=[];return {models,fetchImpl:async url=>{models.push(String(url).match(/models\/([^:]+)/)[1]);const r=replies.shift();if(r instanceof Error)throw r;return r||bad(500)}}}
-test('short outages are retried until Gemini answers',async()=>{
+const MAIN='gemini-3.8-flash',LITE='gemini-3.1-flash-lite',LATEST='gemini-flash-lite-latest';
+test('a busy or unreachable model hands over at once to the next one',async()=>{
   const {models,fetchImpl}=queue(bad(503),new Error('ECONNRESET'),reply('Stay ashore.'));
   const ai=createAssistant({apiKey:'k',fetchImpl,...fast});
-  assert.equal((await ai.ask({question:'q'})).answer,'Stay ashore.');
-  assert.deepEqual(models,['gemini-3.8-flash','gemini-3.8-flash','gemini-3.8-flash']);
+  const r=await ai.ask({question:'q'});
+  assert.deepEqual([r.answer,r.model],['Stay ashore.',LATEST]);
+  assert.deepEqual(models,[MAIN,LITE,LATEST]);                    // one try each, no waiting on the busy one
   assert.equal(ai.status().state,'connected');
 });
-test('a missing or failing model moves to the backup model',async()=>{
+test('a busy model is skipped for a while, so the next question is fast',async()=>{
+  let t=0;const {models,fetchImpl}=queue(bad(503),reply('one'),reply('two'),reply('three'));
+  const ai=createAssistant({apiKey:'k',fetchImpl,clock:()=>t,...fast});
+  assert.equal((await ai.ask({question:'q'})).model,LITE);
+  assert.equal((await ai.ask({question:'q'})).model,LITE);         // main model still cooling down: not tried
+  assert.deepEqual(models,[MAIN,LITE,LITE]);
+  t+=6*60*1000;                                                    // 6 minutes later the main model is tried again
+  assert.equal((await ai.ask({question:'q'})).model,MAIN);
+});
+test('a missing model moves to the backup model',async()=>{
   const {models,fetchImpl}=queue(bad(404),reply('ok from backup'));
   const r=await createAssistant({apiKey:'k',fetchImpl,...fast}).ask({question:'q'});
-  assert.deepEqual(models,['gemini-3.8-flash','gemini-3.6-flash']);
-  assert.deepEqual([r.answer,r.model],['ok from backup','gemini-3.6-flash']);
-  const two=queue(bad(500),bad(500),bad(500),reply('second model'));
-  assert.equal((await createAssistant({apiKey:'k',fetchImpl:two.fetchImpl,...fast}).ask({question:'q'})).model,'gemini-3.6-flash');
+  assert.deepEqual(models,[MAIN,LITE]);
+  assert.deepEqual([r.answer,r.model],['ok from backup',LITE]);
+  const again=queue(bad(500),bad(500),bad(500),reply('second pass'));
+  assert.equal((await createAssistant({apiKey:'k',fetchImpl:again.fetchImpl,...fast}).ask({question:'q'})).answer,'second pass');
+  assert.equal(again.models.length,4);                             // all three failed, then one more pass
   const custom=queue(bad(404),reply('x'));
   await createAssistant({apiKey:'k',fallbackModels:'gemini-a, gemini-b',fetchImpl:custom.fetchImpl,...fast}).ask({question:'q'});
   assert.deepEqual(custom.models,['gemini-3.8-flash','gemini-a']);
@@ -100,10 +112,11 @@ test('when every try fails it gives up with a clear status',async()=>{
   await assert.rejects(createAssistant({apiKey:'k',fetchImpl:queue(blocked).fetchImpl,...fast}).ask({question:'q'}),/SAFETY/);
 });
 test('gives up in time instead of hanging',async()=>{
-  let t=0;const {models,fetchImpl}=queue(...Array(9).fill(bad(503)));
-  const ai=createAssistant({apiKey:'k',fetchImpl,clock:()=>t,sleep:async ms=>{t+=ms*10},totalMs:22000});
-  await assert.rejects(ai.ask({question:'q'}));
-  assert.ok(models.length<6,'stopped early: '+models.length+' calls');
+  let t=0;const models=[];
+  const slow=async url=>{models.push(String(url));t+=8000;throw new Error('TimeoutError')}; // every call hangs 8 s
+  const ai=createAssistant({apiKey:'k',fetchImpl:slow,clock:()=>t,...fast,totalMs:22000});
+  await assert.rejects(ai.ask({question:'q'}),{status:502});
+  assert.ok(models.length<=3,'stopped in time: '+models.length+' calls');
 });
 test('check() confirms the key with a free model lookup',async()=>{
   const calls=[];const ok=()=>({ok:true,status:200,json:async()=>({})});
@@ -114,7 +127,7 @@ test('check() confirms the key with a free model lookup',async()=>{
   assert.equal(calls[0].opts.method,undefined);                  // GET: no tokens spent
   assert.equal(calls[0].opts.headers['x-goog-api-key'],'gem');
   assert.equal((await createAssistant({apiKey:'k',fetchImpl:async()=>bad(401)}).check()).state,'key_rejected');
-  assert.equal((await createAssistant({apiKey:'k',fetchImpl:queue(bad(404),ok()).fetchImpl}).check()).model,'gemini-3.6-flash');
+  assert.equal((await createAssistant({apiKey:'k',fetchImpl:queue(bad(404),ok()).fetchImpl}).check()).model,LITE);
   assert.equal((await createAssistant({apiKey:'',fetchImpl:async()=>ok()}).check()).state,'not_configured');
 });
 test('thought parts are not shown to the fisherman',async()=>{

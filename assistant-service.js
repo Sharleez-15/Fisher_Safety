@@ -54,20 +54,23 @@ function buildPrompt({ question, conditions, language, nowIso }) {
   ].join('\n\n');
 }
 
-const RETRY_STATUS = new Set([429, 500, 502, 503, 504]);
-const DEFAULT_FALLBACKS = ['gemini-3.6-flash'];
+// Fast "lite" models stay answerable when the bigger Flash models are overloaded (measured Dec 2026:
+// 3.8/3.7/3.6/3.5 Flash returned 503 "high demand" or hung; these two answered in 1–2 s).
+const DEFAULT_FALLBACKS = ['gemini-3.1-flash-lite', 'gemini-flash-lite-latest'];
+const BUSY_COOLDOWN_MS = 5 * 60 * 1000;     // overloaded or slow: skip it for a while
+const BROKEN_COOLDOWN_MS = 60 * 60 * 1000;  // missing or refusing this request shape: skip much longer
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 /**
- * Keeps the assistant answering whenever Gemini can be reached at all:
- * - retries short outages and rate limits (429/5xx/timeouts) with backoff;
- * - moves to a backup model when a model is missing, overloaded or rejects the request;
- * - check() verifies the key and model without spending tokens, so the server
- *   can report a real connection state instead of guessing.
+ * Keeps the assistant answering whenever any Gemini model can be reached:
+ * - each model gets one short try; a busy, slow or missing model hands over to the next at once;
+ * - a model that just failed is skipped for a while, so the next question goes straight to one that works;
+ * - if every model failed, one more pass after a short pause, all within totalMs;
+ * - check() verifies the key and model without spending tokens.
  */
 function createAssistant({ apiKey, model = DEFAULT_MODEL, fallbackModels = process.env.GEMINI_FALLBACK_MODELS,
   fetchImpl = globalThis.fetch, now = () => Date.now(), clock = () => Date.now(), sleep = wait,
-  timeoutMs = 12000, totalMs = 22000, retries = 2 } = {}) {
+  timeoutMs = 8000, totalMs = 22000, retries = 1 } = {}) {
   model = (model || DEFAULT_MODEL).trim();
   const fallbacks = typeof fallbackModels === 'string' ? fallbackModels.split(',') : (fallbackModels || DEFAULT_FALLBACKS);
   const models = [...new Set([model, ...fallbacks].map(m => String(m).trim()).filter(Boolean))];
@@ -76,6 +79,10 @@ function createAssistant({ apiKey, model = DEFAULT_MODEL, fallbackModels = proce
   const mark = (state, m = status.model) => Object.assign(status, { state, model: m, checkedAt: new Date(clock()).toISOString() });
   const headers = { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey };
   const url = (m, op = '') => new URL(ENDPOINT + encodeURIComponent(m) + op);
+  const cooldown = new Map();                                  // model → time it may be tried again
+  const cool = (m, ms) => cooldown.set(m, clock() + ms);
+  /** Models ready to try first (in preference order), then ones still cooling down. */
+  const order = () => { const t = clock(), ready = models.filter(m => !(cooldown.get(m) > t)); return [...ready, ...models.filter(m => !ready.includes(m))]; };
 
   async function ask({ question, conditions, language }) {
     if (!configured) throw httpError('Live AI is not configured. Offline guidance only.', 503);
@@ -86,36 +93,37 @@ function createAssistant({ apiKey, model = DEFAULT_MODEL, fallbackModels = proce
     const deadline = clock() + totalMs;
     let last = httpError('Gemini could not be reached.', 502);
 
-    for (const m of models) {
-      const body = JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM }] },
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.3, maxOutputTokens: 2048, ...(/^gemini-3/.test(m) ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) }
-      });
-      for (let attempt = 0; attempt <= retries; attempt++) {
+    const bodyFor = m => JSON.stringify({
+      systemInstruction: { parts: [{ text: SYSTEM }] },
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.3, maxOutputTokens: 2048, ...(/^gemini-3/.test(m) ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) }
+    });
+
+    for (let pass = 0; pass <= retries; pass++) {
+      if (pass) await sleep(600);
+      for (const m of order()) {
         const left = deadline - clock();
         if (left < 1500) break;
         let res;
         try {
-          res = await fetchImpl(url(m, ':generateContent'), { method: 'POST', headers, body, signal: AbortSignal.timeout(Math.min(timeoutMs, left)) });
+          res = await fetchImpl(url(m, ':generateContent'), { method: 'POST', headers, body: bodyFor(m), signal: AbortSignal.timeout(Math.min(timeoutMs, left)) });
         } catch {
           last = httpError('Gemini could not be reached.', 502);
-          await sleep(400 * 3 ** attempt); continue;                    // network blip or timeout: try again
+          cool(m, BUSY_COOLDOWN_MS); continue;                          // timeout or network blip: next model
         }
         if (res.ok) {
           const data = await res.json().catch(() => ({}));
           const cand = data.candidates?.[0];
           const answer = (cand?.content?.parts || []).filter(p => !p.thought && typeof p.text === 'string').map(p => p.text).join('').trim();
-          if (answer) { mark('connected', m); return { answer, source: 'Gemini', model: m }; }
+          if (answer) { cooldown.delete(m); mark('connected', m); return { answer, source: 'Gemini', model: m }; }
           const why = cand?.finishReason || data.promptFeedback?.blockReason || 'empty';
           last = httpError(`Gemini gave no answer (${why}).`, 502);
           if (/SAFETY|BLOCK|PROHIBITED/i.test(why)) { mark('connected', m); throw last; } // reachable, but refused this question
-          break;                                                        // empty answer: try the backup model
+          continue;                                                     // empty answer: next model
         }
         if (res.status === 401 || res.status === 403) { mark('key_rejected', m); throw httpError(`Gemini rejected the API key (${res.status}).`, 502); }
         last = httpError(`Gemini request failed (${res.status}).`, res.status === 429 ? 429 : 502);
-        if (!RETRY_STATUS.has(res.status)) break;                       // 400/404: this model will not work, use the backup
-        await sleep(400 * 3 ** attempt);
+        cool(m, res.status === 400 || res.status === 404 ? BROKEN_COOLDOWN_MS : BUSY_COOLDOWN_MS);
       }
     }
     mark(last.status === 429 ? 'busy' : 'unreachable');
