@@ -89,7 +89,13 @@ The project runs on the free **Spark** plan with `firebase.free.json`. There is 
 * SOS goes through Cloud Firestore in real time: phones sign in anonymously, and phones **with the app open** within 10 km sound the siren within about a second (`firestore.rules` lets a phone change only its own SOS);
 * the fish finder uses Gemini through Firebase AI Logic (free Gemini Developer API quota);
 * the AI assistant and the Gemini voice are off (offline answers and the phone's own voice);
-* no Android APK download (Spark does not host `.apk` files); `/get` offers the browser install instead.
+* Spark does not host `.apk` files, so the APK lives on the repo's **`app-releases`** branch on GitHub. `scripts/build-web.js --free` keeps only `downloads/latest.json` on Firebase, with `url: "/get"` (installed apps open that page when an update is out) and `apkUrl` pointing to the APK on GitHub (used by the download button).
+
+To release an Android update on the free plan:
+
+1. `.\scripts\release-android.ps1 -BaseUrl https://jele-barta.web.app/ -VersionCode <n+1> -VersionName <x.y.z>`
+2. Add `public\downloads\jele-barta-<x.y.z>.apk`, `README.md` and `latest.json` to the `app-releases` branch, then push it.
+3. Deploy hosting with `firebase.free.json`. Installed apps then offer the update the next time they open.
 
 ```powershell
 .\scripts\firebase.ps1 deploy --only hosting:app,firestore,auth,ailogic --config firebase.free.json

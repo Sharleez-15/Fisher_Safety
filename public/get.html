@@ -115,7 +115,9 @@
       document.querySelector('#webCard > p').textContent = 'অ্যান্ড্রয়েড বা আইফোন — কিছু না নামিয়েই হোম স্ক্রিনে অ্যাপের মতো বসিয়ে নিন। সাগরে থাকলে অ্যাপ খোলা রাখুন, যাতে কাছের SOS-এর সাইরেন বাজে।';
       return;
     }
-    document.getElementById('apkBtn').href = v.url;
+    document.getElementById('apkBtn').href = v.apkUrl || v.url;   // free plan: the APK is on GitHub
+    if (v.apkUrl) document.querySelector('#androidCard > p').textContent =   // free plan: no push to closed apps
+      'ফোনে অ্যাপটি বসিয়ে নিন। ফোন সাইলেন্ট থাকলেও বিপদের সাইরেন জোরে বাজবে, আর ক্যামেরায় মাছ চিনতে পারবেন। সাগরে থাকলে অ্যাপ খোলা রাখুন, যাতে কাছের SOS-এর সাইরেন বাজে।';
     document.getElementById('apkLabel').textContent = 'অ্যান্ড্রয়েডের জন্য ডাউনলোড (v' + v.versionName + ')';
     const mb = v.sizeBytes ? Math.max(1, Math.round(v.sizeBytes / 1048576)) + ' MB' : '';
     document.getElementById('apkMeta').innerHTML = (mb ? '<span>' + bnNum(mb) + '</span>' : '') +
