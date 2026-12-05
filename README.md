@@ -68,3 +68,18 @@ The live site is Firebase Hosting (pages, icons, APK) plus one Cloud Function `a
 * `scripts/build-web.js` builds `dist/` for Hosting. `/get` is the download page; `/downloads/latest.json` tells the page and the Android app about the newest APK, and the app offers the update when it opens.
 * The Android signing key is created in `D:\New AI bot\jele-barta-keys` on the first release. **Back up that folder**: every update must be signed with the same key.
 * To release an update: raise `-VersionCode`, run the release script, then deploy.
+
+### Free plan (live now at https://jele-barta.web.app)
+
+The project runs on the free **Spark** plan with `firebase.free.json`. There is no Cloud Function, so the phone does the work (`public/free-mode.js`):
+
+* weather and waves come straight from Open-Meteo;
+* SOS goes through Cloud Firestore in real time: phones sign in anonymously, and phones **with the app open** within 10 km sound the siren within about a second (`firestore.rules` lets a phone change only its own SOS);
+* the AI assistant and the Gemini voice are off (offline answers and the phone's own voice);
+* no Android APK download (Spark does not host `.apk` files); `/get` offers the browser install instead.
+
+```powershell
+.\scripts\firebase.ps1 deploy --only hosting:app,firestore,auth --config firebase.free.json
+```
+
+Moving to Blaze later brings back push alerts to closed phones, Gemini, the server voice and the APK download: deploy with the normal `firebase.json`.
