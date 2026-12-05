@@ -57,4 +57,6 @@ function bearingDeg(a, b) {
 }
 const validPoint = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
 
-module.exports = { geohash, bounds, nearbyCells, distanceKm, bearingDeg, validPoint };
+// Works in Node (server) and in the browser (free plan: the phone does it itself).
+if (typeof module !== 'undefined' && module.exports) module.exports = { geohash, bounds, nearbyCells, distanceKm, bearingDeg, validPoint };
+else globalThis.JBGeo = { geohash, bounds, nearbyCells, distanceKm, bearingDeg, validPoint };

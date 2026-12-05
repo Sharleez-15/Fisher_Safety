@@ -13,6 +13,7 @@
   const DIRS_BN = ['উত্তর', 'উত্তর-পূর্ব', 'পূর্ব', 'দক্ষিণ-পূর্ব', 'দক্ষিণ', 'দক্ষিণ-পশ্চিম', 'পশ্চিম', 'উত্তর-পশ্চিম'];
   const DIRS_EN = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
   const POLL_MS = 15000, RERAISE_MS = 3 * 60 * 1000, REGISTER_MS = 10 * 60 * 1000;
+  const free = window.JB_MODE === 'free';            // free plan: SOS reaches phones that have the app open
   const native = window.FisherNative || null;
   const get = (k, f) => { try { return JSON.parse(localStorage.getItem('jeleBarta.' + k)) ?? f; } catch { return f; } };
   const put = (k, v) => { try { localStorage.setItem('jeleBarta.' + k, JSON.stringify(v)); } catch { } };
@@ -63,6 +64,7 @@
   // ---------- Push address (web push or the Android app's Firebase token) ----------
   const swReady = 'serviceWorker' in navigator ? navigator.serviceWorker.register('/sw.js').catch(() => null) : Promise.resolve(null);
   async function pushAddress() {
+    if (free) return undefined;
     if (native && typeof native.pushToken === 'function') {
       const token = native.pushToken();
       return token ? { type: 'fcm', token } : undefined;
@@ -108,6 +110,12 @@
       'ios-install': openOnly + ' ' + T('iPhone: tap Share, then "Add to Home Screen", open it from there and turn alerts on.', 'আইফোনে: শেয়ার বোতাম চেপে "Add to Home Screen" দিন, সেখান থেকে খুলে সংকেত চালু করুন।'),
       unsupported: openOnly
     }[s];
+    if (free) {
+      const t = openOnly + ' ' + T('Keep the app open at sea.', 'সাগরে থাকলে অ্যাপ খোলা রাখুন।');
+      status.textContent = position() ? t : T('Turn on your location first.', 'আগে আপনার অবস্থান চালু করুন।') + ' ' + t;
+      btn.classList.add('hidden'); if (nudge) nudge.classList.add('hidden');
+      return;
+    }
     status.textContent = position() ? text : T('Turn on your location first.', 'আগে আপনার অবস্থান চালু করুন।') + ' ' + text;
     btn.textContent = s === 'on' ? T('✓ Alerts are on', '✓ সংকেত চালু আছে') : T('🔔 Turn on alerts', '🔔 সংকেত চালু করুন');
     btn.disabled = s === 'on' || s === 'unsupported' || s === 'ios-install' || s === 'denied';
@@ -157,7 +165,11 @@
       const r = await api('/api/sos', { deviceId, ...p, kinds: pending.kinds, note: pending.note });
       mine = { id: r.id, expiresAt: r.expiresAt, nearby: r.nearby, at: Date.now() }; put('mine', mine);
       pending = null;
-      if (siren && !incoming) $('sirenNote').textContent = r.nearby
+      if (siren && !incoming) $('sirenNote').textContent = r.queued
+        ? T('Weak signal — still sending. Call 999.', 'নেটওয়ার্ক দুর্বল — পাঠানো চলছে। ৯৯৯-এ ফোন করুন।')
+        : r.nearby == null
+        ? T('Sent. Phones within 10 km that have the app open will sound the siren. Call 999.', 'পাঠানো হয়েছে। ১০ কিমির মধ্যে যাঁদের অ্যাপ খোলা আছে, তাঁদের ফোনে সাইরেন বাজবে। ৯৯৯-এ ফোন করুন।')
+        : r.nearby
         ? T('Siren sent to ' + r.nearby + ' phone(s) within 10 km.', '১০ কিমির মধ্যে ' + r.nearby + 'টি ফোনে সাইরেন পাঠানো হয়েছে।')
         : T('No other Jele Barta phone within 10 km right now. Call 999.', 'এখন ১০ কিমির মধ্যে অন্য কোনো জেলে বার্তা ফোন নেই। ৯৯৯-এ ফোন করুন।');
       renderMine();
@@ -171,7 +183,7 @@
     const box = $('sosLive'); if (!box) return;
     if (mine && mine.expiresAt > Date.now()) {
       box.innerHTML = '<b>🆘 ' + T('Your SOS is on', 'আপনার বিপদ সংকেত চালু আছে') + '</b><span>' +
-        T('Phones within 10 km have been told. It stops by itself after 30 minutes.', '১০ কিমির মধ্যের ফোনে খবর গেছে। ৩০ মিনিট পর নিজে থেকে বন্ধ হবে।') +
+        (free ? T('Phones within 10 km with the app open have been told. It stops by itself after 30 minutes.', '১০ কিমির মধ্যে যাঁদের অ্যাপ খোলা আছে, তাঁদের ফোনে খবর গেছে। ৩০ মিনিট পর নিজে থেকে বন্ধ হবে।') : T('Phones within 10 km have been told. It stops by itself after 30 minutes.', '১০ কিমির মধ্যের ফোনে খবর গেছে। ৩০ মিনিট পর নিজে থেকে বন্ধ হবে।')) +
         '</span><button class="primary full safe-btn" onclick="SOSNet.imSafe()">✓ ' + T('I am safe — stop SOS', 'আমি নিরাপদ — সংকেত বন্ধ') + '</button>';
       box.classList.remove('hidden');
     } else if (pending) {
@@ -251,6 +263,7 @@
   document.addEventListener('pointerdown', () => unlockAudio(), { once: true, capture: true });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { check(); renderAlerts(); } });
   addEventListener('online', check);
+  addEventListener('jb-sos-change', () => setTimeout(check, busy ? 1500 : 0));   // free plan: a new SOS arrived in real time
   setInterval(check, POLL_MS);
   setInterval(renderAlerts, 60000);
 

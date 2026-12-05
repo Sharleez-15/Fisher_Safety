@@ -1,0 +1,4 @@
+{
+  "projects": { "default": "fisherman-safety-dc9c8" },
+  "targets": { "fisherman-safety-dc9c8": { "hosting": { "app": ["jele-barta"] } } }
+}

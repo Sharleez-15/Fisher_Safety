@@ -195,4 +195,6 @@ function createWeatherService({ apiKey, fetchImpl = fetch, now = () => Date.now(
 
   return { getWeather, sources: () => ({ weather: keyConfigured(apiKey) ? 'AccuWeather (Open-Meteo backup)' : 'Open-Meteo', marine: 'Open-Meteo Marine' }) };
 }
-module.exports = { createWeatherService, keyConfigured };
+// Works in Node (server) and in the browser (free plan: the phone does it itself).
+if (typeof module !== 'undefined' && module.exports) module.exports = { createWeatherService, keyConfigured };
+else globalThis.JBWeather = { createWeatherService, keyConfigured };

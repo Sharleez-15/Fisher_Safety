@@ -1,7 +1,7 @@
 /* জেলে বার্তা service worker: opens offline with the last saved screen, and shows nearby SOS alerts
    pushed from the server when the app is closed. Live data (/api/…) is never cached. */
-const CACHE = 'jele-barta-v1';
-const SHELL = ['/', '/app.css', '/sos-net.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/badge-96.png'];
+const CACHE = 'jele-barta-v2';
+const SHELL = ['/', '/app.css', '/sos-net.js', '/config.js', '/lib/geo.js', '/lib/weather-service.js', '/firebase-config.js', '/free-mode.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/badge-96.png'];
 const DIRS = ['উত্তর', 'উত্তর-পূর্ব', 'পূর্ব', 'দক্ষিণ-পূর্ব', 'দক্ষিণ', 'দক্ষিণ-পশ্চিম', 'পশ্চিম', 'উত্তর-পশ্চিম'];
 const bn = s => String(s).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
 

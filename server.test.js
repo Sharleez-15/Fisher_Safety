@@ -89,3 +89,15 @@ test('nearby SOS over HTTP: register, raise, see it nearby, cancel',()=>withServ
  assert.equal(health.nearbySos.radiusKm,10);
  assert.equal(health.emergencyDispatchEnabled,false);
 }));
+test('page mode and shared browser code: names stay private, JBGeo/JBWeather are set',()=>withServer(async base=>{
+ assert.match(await (await fetch(base+'/config.js')).text(),/JB_MODE='server'/);
+ const vm=require('node:vm');
+ const sandbox={globalThis:null,AbortSignal,URL};sandbox.globalThis=sandbox;vm.createContext(sandbox);
+ for(const f of ['/lib/geo.js','/lib/weather-service.js']){
+  const r=await fetch(base+f);assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/javascript/);
+  vm.runInContext(await r.text(),sandbox);
+ }
+ assert.equal(sandbox.JBGeo.geohash(57.64911,10.40744,6),'u4pruy');
+ assert.equal(typeof sandbox.JBWeather.createWeatherService,'function');
+ assert.equal(sandbox.BASE32,undefined,'top-level names do not leak into the page');
+}));

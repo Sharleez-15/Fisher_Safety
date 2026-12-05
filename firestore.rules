@@ -1,7 +1,41 @@
 rules_version = '2';
-// Phones never touch the database directly: the API (Cloud Function, admin access) reads and writes it.
+// জেলে বার্তা. Two ways to run:
+//  - Blaze plan: only the server (admin access) uses the database; these rules do not apply to it.
+//  - Free plan: phones sign in anonymously and share SOS alerts directly, under the rules below.
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function validAlert(d) {
+      return d.keys().hasOnly(['uid', 'lat', 'lon', 'gh4', 'kinds', 'note', 'active', 'createdAt', 'at'])
+        && d.lat is number && d.lat >= -90 && d.lat <= 90
+        && d.lon is number && d.lon >= -180 && d.lon <= 180
+        && d.gh4 is string && d.gh4.size() == 4
+        && d.kinds is list && d.kinds.size() <= 8
+        && d.note is string && d.note.size() <= 80
+        && d.active is bool
+        && d.at == request.time;                       // server time, so a wrong phone clock cannot fake it
+    }
+
+    // An SOS: any signed-in phone may read it (it is meant to reach people nearby).
+    match /alerts/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.active == true
+        && request.resource.data.createdAt == request.time
+        && validAlert(request.resource.data);
+      // Only the phone that raised it may move it, renew it or end it; renewals at most every 10 seconds.
+      allow update: if request.auth != null
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && validAlert(request.resource.data)
+        && (request.resource.data.active == false
+            || (resource.data.active == true && request.time > resource.data.at + duration.value(10, 's')));
+      allow delete: if false;
+    }
+
+    // Everything else (server-only data such as devices) is closed to phones.
     match /{document=**} {
       allow read, write: if false;
     }

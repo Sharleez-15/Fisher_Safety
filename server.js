@@ -19,6 +19,8 @@ function rateLimit({max,windowMs,now=()=>Date.now(),message='Too many questions.
     next();
   };
 }
+/** Wraps a Node module for a <script> tag: its top-level names stay private; it sets globalThis.JB… itself. */
+const wrapForBrowser=src=>'(function(){\n'+src+'\n})();\n';
 function createApp({apiKey=process.env.ACCUWEATHER_API_KEY,geminiKey=process.env.GEMINI_API_KEY,geminiModel=process.env.GEMINI_MODEL,ttsModel=process.env.GEMINI_TTS_MODEL,fetchImpl,aiLimit=12,ttsLimit=40,sosLimit=10,notifier,sos,trustProxy=process.env.TRUST_PROXY==='1'}={}){
   const app=express();
   const weather=createWeatherService({apiKey,...(fetchImpl?{fetchImpl}:{})});
@@ -32,6 +34,11 @@ function createApp({apiKey=process.env.ACCUWEATHER_API_KEY,geminiKey=process.env
   app.get('/',(_req,res)=>res.sendFile(path.join(__dirname,'index.html')));
   // Download page for the Android app and the installable web app.
   app.get(['/get','/get/'],(_req,res)=>res.sendFile(path.join(__dirname,'public','get.html')));
+  // Mode for the page: this server answers /api/… itself. (The free Firebase build writes JB_MODE='free'.)
+  app.get('/config.js',(_req,res)=>{res.type('application/javascript').set('Cache-Control','no-cache').send("window.JB_MODE='server';\n")});
+  // Shared code the page needs in free mode, wrapped so its names stay out of the page's global scope.
+  const shared={'/lib/geo.js':'geo.js','/lib/weather-service.js':'weather-service.js'};
+  app.get(Object.keys(shared),(req,res)=>{res.type('application/javascript').send(wrapForBrowser(require('fs').readFileSync(path.join(__dirname,shared[req.path]),'utf8')))});
   app.get('/sw.js',(_req,res)=>{res.set({'Cache-Control':'no-cache','Service-Worker-Allowed':'/'});res.sendFile(path.join(__dirname,'public','sw.js'))});
   app.use(express.static(path.join(__dirname,'public'),{setHeaders:(res,file)=>{if(/latest\.json$|\.webmanifest$/.test(file))res.set('Cache-Control','no-cache')}}));
   app.get('/api/health',(_req,res)=>res.json({
@@ -133,4 +140,4 @@ if(require.main===module){
     setInterval(async()=>{const s=await ai.check();if(s.state!==last){last=s.state;report(s)}},10*60*1000).unref();
   });
 }
-module.exports={createApp};
+module.exports={createApp,wrapForBrowser};
