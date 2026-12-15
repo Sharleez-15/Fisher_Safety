@@ -1,8 +1,9 @@
 {
-  "versionCode": 5,
-  "versionName": "1.2.1",
-  "url": "/downloads/jele-barta-1.2.1.apk",
-  "sizeBytes": 3048317,
+  "versionCode": 6,
+  "versionName": "1.2.2",
+  "url": "/downloads/jele-barta-1.2.2.apk",
+  "sizeBytes": 3049861,
+  "sha256": "4b93d518fbd5e537caee814666fc3e11498fdbbbea108b63b19e710d0f428815",
   "minAndroid": "8.0",
   "releasedAt": "2026-12-15"
 }
